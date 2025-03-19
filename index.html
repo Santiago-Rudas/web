@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santiago Rudas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="navigation-conten">
+        <div class="navigation">
+            <ul>
+                <li class="list active">
+                    <a href="#section1">
+                        <span class="icon"><ion-icon name="person-outline"></ion-icon></span>
+                        <span class="text">PROFILE</span>
+                    </a>
+                </li>
+                <li class="list">
+                    <a href="#section2">
+                        <span class="icon"><ion-icon name="color-palette-outline"></ion-icon></span>
+                        <span class="text">DESEÑO</span>
+                    </a>
+                </li>
+                <li class="list">
+                    <a href="#section3">
+                        <span class="icon"><ion-icon name="extension-puzzle-outline"></ion-icon></span>
+                        <span class="text">WEB DEV</span>
+                    </a>
+                </li>
+                <li class="list">
+                    <a href="#">
+                        <span class="icon"><ion-icon name="chatbubble-outline"></ion-icon></span>
+                        <span class="text">CONTACTO</span>
+                    </a>
+                </li>
+                <li class="list">
+                    <a href="#" id="btnAbrirredes">
+                        <span class="icon"><ion-icon name="share-social-outline" ></ion-icon></span>
+                        <span class="text">REDES</span>
+                    </a>
+                </li>
+                <div class="indicador"></div> 
+            </ul>
+        </div>
+    </div> 
+
+
+    <div class="section1" id="section1">
+        <div class="perfil-contenedor">
+            <div class="foto-perfil">
+                <img src="imagenes/fotoperfil.png" alt="">
+                <h1 class="nombre">SANTIAGO RUDAS</h1>
+                <h2>Diseñador Gráfico</h2>
+                <h2>Front End Developer</h2>
+            </div>
+            <div class="info-perfil" id="div-perfil">
+                <div class="conten-btn-tool">
+                    <div class="boton-tool perfil" id="" onclick="activarPerfil()"><ion-icon name="person-outline"></ion-icon></div>
+                    <div class="boton-tool ai" id="" onclick="activarAi()"><h2>Ai</h2></div>
+                    <div class="boton-tool ps" id="" onclick="activarPs()"><h2>Ps</h2></div>
+                    <div class="boton-tool ae" id="" onclick="activarAe()"><h2>Ae</h2></div>
+                    <div class="boton-tool html" id="" onclick="activarHtml()"><h2>HTML</h2></div>
+                    <div class="boton-tool css" id="" onclick="activarCss()"><h2>CSS</h2></div>
+                    <div class="boton-tool js" id="" onclick="activarJs()"><h2>Js</h2></div>
+                </div>
+                <div class="div-perfil" id="div-info-conten">
+                  <p class="perfil-text" id="perfil-text">
+                    Soy un diseñador gráfico autodidacta con más de 7 años de experiencia en la industria gráfica, 
+                    empezando en diseño para impresión, paquetería y rotulaciones tanto para interiores como exteriores. 
+                    A lo largo de mi trayectoria, he ampliado mi experiencia hacia áreas como la creación de logotipos, 
+                    marcas, branding y diseño gráfico comercial.
+                    <br><br>
+                    Mi compromiso constante con el aprendizaje y la mejora ha sido un motor que ha ampliado mi 
+                    camino profesional. La curiosidad y la búsqueda de la excelencia me abrieron un camino al 
+                    diseño de páginas web, fusionando mis habilidades en diseño gráfico, branding y desarrollo web. 
+                    <br><br>
+                    Mi enfoque es ofrecer soluciones gráficas integrales, fusionando la estética visual con la 
+                    funcionalidad web, para proporcionar a mis clientes productos que no solo destacan visualmente, 
+                    sino que también cumplen con los objetivos comerciales de manera efectiva. Estoy comprometido 
+                    con la excelencia y la innovación constante en cada proyecto que emprendo.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="section2" id="section2">
+      <div class="raya-menu-section2"></div>
+        
+            <div class="otros-logos">
+                <img src="imagenes/logos-rudas/climacool.png">
+                <img src="imagenes/logos-rudas/dori.png">
+                <img src="imagenes/logos-rudas/fondoland.png">
+                <img src="imagenes/logos-rudas/brasa.png">
+                <img src="imagenes/logos-rudas/agroazuero.png">
+                <img src="imagenes/logos-rudas/luisca.png">
+                
+            </div>
+
+            <div class="proyectos-logos">
+                <div class="brand b1"><img src="imagenes/logos-01.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup1">Versatilidad</button></div>
+                <div class="brand b2"><img src="imagenes/logos-02.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup2">Originalidad</button></div>
+                <div class="brand b3"><img src="imagenes/logos-03.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup3">Relevancia</button></div>
+                <div class="brand b4"><img src="imagenes/logos-04.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup4">Legibilidad y Claridad</button></div>
+                <div class="brand b5"><img src="imagenes/logos-05.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup5">Atemporalidad</button></div>
+                <div class="brand b6"><img src="imagenes/logos-06.png"><button class="btn-logos-info" type="button" id="btnAbrirPopup6">Simplicidad</button></div>
+            </div>
+
+            <div class="overlay-logos" id="overlay-logos1">
+                <div class="popup" id="popup1">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup1" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-01.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">MARCA D´MENTE</h3><h4 class="descrption-logo">
+                      El logo debe funcionar bien en una variedad de contextos, desde tarjetas de presentación hasta vallas publicitarias.
+                       Debe ser escalable y legible en diferentes tamaños y formatos, tanto en impresión como en medios digitales.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="overlay-logos" id="overlay-logos2">
+                <div class="popup" id="popup2">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup2" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-02.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">CRAZY CANDY</h3><h4 class="descrption-logo">
+                      Evita copiar o imitar otros logos. Un logo original es más probable que se destaque y se asocie exclusivamente con tu marca.
+                      Investiga para asegurarte de que tu diseño sea único.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+          
+              <div class="overlay-logos" id="overlay-logos3">
+                <div class="popup" id="popup3">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup3" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-03.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">ICA JAGUARES</h3><h4 class="descrption-logo">
+                      El logo debe reflejar la esencia de tu marca y comunicar sus valores, productos o servicios. 
+                      Asegúrate de que el diseño esté relacionado con la identidad y la misión de tu empresa.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+          
+              <div class="overlay-logos" id="overlay-logos4">
+                <div class="popup" id="popup4">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup4" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-04.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">PRINT STORE</h3><h4 class="descrption-logo">
+                      Asegúrate de que el texto (si lo incluyes) sea legible y claro, incluso a tamaños pequeños. 
+                      La elección de colores y tipografía debe facilitar la lectura. La claridad es esencial para que las personas identifiquen tu marca de inmediato.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+          
+              <div class="overlay-logos" id="overlay-logos5">
+                <div class="popup" id="popup5">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup5" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-05.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">ANA GAB CHEF</h3><h4 class="descrption-logo">
+                      Intenta crear un logo que no pase de moda rápidamente. Evita tendencias de diseño que puedan volverse obsoletas en unos pocos años. 
+                      Un logo atemporal perdura en el tiempo y ahorra costos de rediseño.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+          
+              <div class="overlay-logos" id="overlay-logos6">
+                <div class="popup" id="popup6">
+                  <div class="popup-x"><img class="btn-cerrar-popup" id="btn-cerrar-popup6" src="imagenes/x.png"></div>
+                  <div class="contenedor-info-logo">
+                    <div class="imag-logo"><img src="imagenes/logos-06.png"></div>
+                    <div class="text-logo"><h3 class="title-logo">BYE</h3><h4 class="descrption-logo">
+                      Un buen logo debe ser simple y fácil de recordar. Evita la complejidad y los detalles innecesarios.
+                      Un diseño limpio y memorable es más propenso a dejar una impresión duradera en la mente de los espectadores.
+                    </h4></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="artes-hobie">
+                <img src="imagenes/arte-diablico.jpg">
+                <img src="imagenes/artes-abstrac.jpg">
+                <img src="imagenes/arte-promo.jpg">
+                <img src="imagenes/arte-rubic.jpg">
+                
+              </div>
+
+              <div class="post-varios">
+                <img src="imagenes/post/luminus-04.jpg">
+                <img src="imagenes/post/luminus-02.jpg">
+                <img src="imagenes/post/luminus-03.jpg">
+                <img src="imagenes/post/luminus-01.jpg">
+
+                <img src="imagenes/post/metrition-02.jpg">
+                <img src="imagenes/post/metrition-03.jpg">
+                <img src="imagenes/post/metrition-01.jpg">
+                <img src="imagenes/post/metrition-04.jpg">
+              </div>
+
+        <div class="ica-conten">
+          <div class="ica-div1">
+            <h3>Creación de Mascota e Identidad de Marca para el Colegio Instituto de Ciencias Aplicadas en Panamá</h3>
+            <img src="imagenes/jaguares/jaguar_Mesa de trabajo 1.png">
+          </div>
+          <div class="ica-div2">
+            <p>
+              Este proyecto se enfocó en la creación de una mascota única y en el desarrollo 
+              de una identidad de marca distintiva para los equipos deportivos de la institución 
+              educativa I.C.A (INSTITUTO DE CIENCIAS APLICADAS). La tarea abarcó la cuidadosa elección de un animal representativo, la 
+              conceptualización y diseño de la apariencia de la mascota, así como la elaboración 
+              de un logo exclusivo para los equipos deportivos.
+              <br>El objetivo principal fue alcanzar una identidad sólida que pudiera reflejar 
+              fielmente los valores y la personalidad distintiva del colegio. Esta propuesta buscó 
+              no solo fortalecer la comunidad escolar, sino también potenciar la identificación de 
+              los alumnos con su institución. La intención final fue mejorar la presencia del colegio 
+              tanto a nivel local en la ciudad como en la comunidad deportiva intercolegial.
+            </p>
+          </div>
+          <div class="ica-div3"><img src="imagenes/jaguares/MAX POST RUDAS_Mesa de trabajo 1.png"><img src="imagenes/jaguares/MAX POST RUDAS-02.png"></div>
+        </div>
+        <dic class="ica-post">
+          <img src="imagenes/post/ica/01-ICA POST.jpg">
+          <img src="imagenes/post/ica/01-icas.jpg">
+          <img src="imagenes/post/ica/01-matricula.jpg">
+          <img src="imagenes/post/ica/01-PROMO.jpg">
+
+          <img src="imagenes/post/ica/02-CURSO COCINA.jpg">
+          <img src="imagenes/post/ica/02-cursos musica.jpg">
+          <img src="imagenes/post/ica/02-CURSO PING PONG-KARATE-AJEDREZ.jpg">
+          <img src="imagenes/post/ica/02-potencial.jpg">
+
+          <img src="imagenes/post/ica/03-estas listo.jpg">
+          <img src="imagenes/post/ica/03-MOTIVACION.jpg">
+          <img src="imagenes/post/ica/03-Químico.jpg">
+          <img src="imagenes/post/ica/03-DÍA DEL TRABAJO.jpg">
+        </dic>
+
+
+
+
+      </div>
+
+      
+              
+
+
+
+
+
+
+
+
+<div class="overlay-redes" id="overlay-redes">
+  <div class="popup-redes">
+    <div class="popup-x-redes"><img src="imagenes/x.png" alt="CERRAR" id="btn-cerrar-redes"></div>
+    <div class="popup-img-redes">
+      <a href="https://www.linkedin.com/in/santiagorudas" target="_blank"><img src="imagenes/Icons_linkeding.png"></a>
+      <a href="https://github.com/Santiago-Rudas" target="_blank"><img src="imagenes/Icons_github-01.png"></a>
+      <a href="https://www.instagram.com/rudas_estudio/" target="_blank"><img src="imagenes/Icons_Instagram.png"></a>
+      <a href="https://wa.link/plnkhf" target="_blank"><img src="imagenes/Icons_whatsapp.png"></a>
+    </div>
+  </div>
+</div>
+    
+
+</body>
+
+<script src="main.js"></script><script src="script/popScript.js"></script>
+<script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+<script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</body>
+</html>
