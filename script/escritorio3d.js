@@ -59,7 +59,10 @@
     escena.add(sol, sol.target);
 
     /* ---------- Cámara y encuadre ---------- */
-    const DIST = 25, MEDIO_ANCHO = 5.76, MEDIO_ALTO = 4.61;
+    const DIST = 25, W = 1152, H = 922; // tamaño de la ilustración original
+    // Alto de la ilustración que siempre se ve. Con 800 llega hasta debajo de la mesa y el modelo
+    // se ve más grande en pantallas horizontales; con 922 siempre se ven también las zapatillas.
+    const ALTO_VISIBLE = 800;
     const INCLINACION = Math.atan((461 - 270) / 2500);
     const camara = new THREE.PerspectiveCamera(21, 1, 0.5, 150);
     // Al girar, la cámara también se acerca al centro de los objetos. De frente no cambia nada.
@@ -83,12 +86,15 @@
       const ancho = Math.max(lienzo.clientWidth, 1), alto = Math.max(lienzo.clientHeight, 1);
       const margen = parseFloat(getComputedStyle(seccion).getPropertyValue('--margen-menu')) || 0;
       const util = Math.max(alto - margen, 1);
-      camara.aspect = ancho / util;
-      // La ilustración completa siempre cabe debajo del menú.
-      camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(MEDIO_ALTO, MEDIO_ANCHO / camara.aspect) / DIST));
+      // Escala: píxeles de pantalla por cada píxel de la ilustración.
+      const escala = Math.min(ancho / W, util / ALTO_VISIBLE);
+      // Si sobra alto (celular) se centra; si falta, solo se recorta lo que está debajo de la mesa.
+      const arriba = margen + Math.max(0, util - H * escala) / 2;
+      camara.aspect = ancho / alto;
+      camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(alto / (2 * escala * DIST * 100)));
       render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       render.setSize(ancho, alto, false);
-      camara.setViewOffset(ancho, util, 0, -margen, ancho, alto);
+      camara.setViewOffset(ancho, alto, 0, alto / 2 - (arriba + H / 2 * escala), ancho, alto);
       dibujar();
     }
 

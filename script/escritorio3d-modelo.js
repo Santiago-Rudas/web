@@ -456,11 +456,11 @@ window.buildScene = function (THREE) {
 
   // ---------- Habitación ----------
   const room = group('Habitacion');
-  const ySplit = P(576, 742, WALL).y, xw = 16, zf = WALL + 5.8;
+  const ySplit = P(576, 742, WALL).y, xw = 16, zf = WALL + 24;
   const quad = (a, b, c, d) => fromTris([[a, b, c], [a, c, d]]);
   {
-    const g = box(xw * 2, 18 - (ySplit - FLOOR), 0.3, 0);
-    g.translate(0, (ySplit + FLOOR + 18) / 2, WALL - 0.15);
+    const g = box(xw * 2, 32 - (ySplit - FLOOR), 0.3, 0);
+    g.translate(0, (ySplit + FLOOR + 32) / 2, WALL - 0.15);
     put(room, paint(g, M.pared, [{ cut: view([[545, 412], [467, 403], [415, 429], [366, 462], [340, 492], [332, 504], [301, 650], [296, 741], [655, 741], [650, 560], [632, 490], [600, 440]], WALL - 0.02), m: M.fijo_sombra_pared },
       { cut: view([[-12, 306], [14, 301], [13, 317], [-12, 314]], WALL - 0.02), m: M.fijo_luz },
       { cut: [...view([[-48, 300], [-40, 262], [-18, 247], [22, 249], [30, 258], [32, 278], [22, 296], [19, 307], [36, 320], [44, 342], [44, 360], [219, 360], [219, 371], [139, 474], [97, 474], [88, 489], [71, 490], [70, 511], [56, 525], [41, 526], [37, 515], [40, 498], [50, 486], [59, 481], [59, 474], [-78, 474], [-12, 371], [-30, 350]], WALL - 0.02),
@@ -468,7 +468,7 @@ window.buildScene = function (THREE) {
       { cut: [...view([[-300, 228], [225, 228], [225, 640], [-300, 640]], WALL - 0.02), ...view([[225, 232], [745, 232], [745, 745], [225, 745]], WALL - 0.02)], m: M.fijo_luz }]));
   }
   put(room, box(xw * 2, ySplit - FLOOR + 0.3, 0.28, 0), M.pared, [0, (ySplit + FLOOR - 0.3) / 2, WALL - 0.16]);
-  put(room, box(xw * 2, 0.3, 6, 0), M.piso, [0, FLOOR - 0.16, WALL - 0.2 + 3]);
+  put(room, box(xw * 2, 0.3, 24.2, 0), M.piso, [0, FLOOR - 0.16, WALL - 0.2 + 12.1]);
   const edge = [[206, 740], [206, 748], [226.7, 784], [248, 789.5], [225.6, 825], [214.4, 846], [205.5, 863]];
   const under = (y0, y1) => { // franja de la sombra entre dos alturas, con el borde izquierdo calcado
     const at = y => { for (let i = 1; i < edge.length; i++) if (y <= edge[i][1]) { const [a, b] = [edge[i - 1], edge[i]]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return edge[edge.length - 1][0]; };
@@ -481,7 +481,8 @@ window.buildScene = function (THREE) {
   put(room, paint(quad(V(-xw, FLOOR, zf), V(xw, FLOOR, zf), V(xw, FLOOR, WALL), V(-xw, FLOOR, WALL)), M.fijo_piso_sombra, [
     { cut: [...view([[-900, 850], [205.5, 850], [205.5, 862], [235, 874], [239, 877.6], [233, 878.5], [280, 886], [60, 886], [-900, 883]]),
       ...view([[277, 868.5], [309, 875.5], [279, 874.5]]),
-      ...view([[640, 850], [2100, 850], [2100, 1900], [1109, 1900], [1109, 925], [991, 904], [920, 895], [916.6, 891.4], [884, 887], [640, 885]])], m: M.fijo_piso },
+      ...view([[640, 850], [2100, 850], [2100, 1900], [1109, 1900], [1109, 925], [991, 904], [920, 895], [916.6, 891.4], [884, 887], [640, 885]]),
+      ...view([[-9000, 985], [20, 985], [1109, 985], [9000, 985], [9000, 30000], [-9000, 30000]])], m: M.fijo_piso },
     ...Array.from({ length: 20 }, (_, k) => ({ cut: view(oval(618, 915, 170 + k * 10.4, 16 + k * 2.2, 0, 28)), m: M['fijo_piso_' + k] }))
   ]));
 
