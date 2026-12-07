@@ -882,9 +882,9 @@ window.buildScene = function (THREE) {
   for (const name of ['lente', 'lente_2', 'lente_3']) { M[name].roughness = 0.2; M[name].metalness = 0.25; }
   M.lente_2.emissive = new THREE.Color('#5f86d6'); M.lente_3.emissive = new THREE.Color('#5f86d6'); // brillo de la pantalla en los lentes
   M.lente.emissive = new THREE.Color('#1d2c4d');
-  // Sol brillante: no lo oscurece el cuarto, tiene un halo de luz alrededor y sus rayos giran despacio
-  M.sol.color = new THREE.Color(0); M.sol.emissive = new THREE.Color('#ffe066');
-  M.sol_2.color = new THREE.Color(0); M.sol_2.emissive = new THREE.Color('#ffb83d');
+  // Sol como caja de luz: colores llenos iluminados por dentro, con un halo suave alrededor y sus rayos giran despacio
+  M.sol.color = new THREE.Color(0); M.sol.emissive = new THREE.Color('#f2c230');
+  M.sol_2.color = new THREE.Color(0); M.sol_2.emissive = new THREE.Color('#d99a22');
   const sunC = P(1039.5, 122.3, WALL + 0.12), sunR = P(1081, 122.3, WALL + 0.12).x - sunC.x;
   const rays = new THREE.Group();
   rays.name = 'Rayos';
@@ -900,8 +900,8 @@ window.buildScene = function (THREE) {
   const haloTex = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
     const cx = cv.getContext('2d'), gr = cx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(255,246,190,1)'); gr.addColorStop(0.3, 'rgba(255,226,120,0.75)');
-    gr.addColorStop(0.6, 'rgba(255,200,90,0.25)'); gr.addColorStop(1, 'rgba(255,190,80,0)');
+    gr.addColorStop(0, 'rgba(255,220,120,0.5)'); gr.addColorStop(0.45, 'rgba(255,210,100,0.3)');
+    gr.addColorStop(0.7, 'rgba(255,200,90,0.08)'); gr.addColorStop(1, 'rgba(255,190,80,0)');
     cx.fillStyle = gr; cx.fillRect(0, 0, 256, 256);
     const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; return tx;
   })();
@@ -910,7 +910,7 @@ window.buildScene = function (THREE) {
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
   halo.name = 'Halo_sol';
   halo.position.copy(sunL).setZ(WALL + 0.058 - W.position.z); // detrás del sol y de los rayos, delante de las nubes
-  halo.scale.setScalar(sunR * 6.5);
+  halo.scale.setScalar(sunR * 4.2);
   halo.castShadow = halo.receiveShadow = false;
   W.add(halo);
   const clouds0 = clouds.map(c => c.g.position.x);
@@ -920,9 +920,9 @@ window.buildScene = function (THREE) {
     screenLight.intensity = 4.6 * flicker;
     M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.9 * flicker;
     // El sol late suave y sus rayos giran despacio
-    const pulse = 1 + 0.08 * Math.sin(t * 1.6);
-    halo.scale.setScalar(sunR * 6.5 * pulse);
-    haloMat.opacity = 0.85 + 0.15 * Math.sin(t * 1.6);
+    const pulse = 1 + 0.04 * Math.sin(t * 1.6);
+    halo.scale.setScalar(sunR * 4.2 * pulse);
+    haloMat.opacity = 0.6 + 0.08 * Math.sin(t * 1.6);
     rays.rotation.z = -t * 0.15;
     // Hojas colgantes
     rama.rotation.z = 0.035 * Math.sin(t * 1.1);
