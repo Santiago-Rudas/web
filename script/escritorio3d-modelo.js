@@ -526,14 +526,23 @@ window.buildScene = function (THREE) {
   }
   const cloudSil = [[190, 395], [230, 348], [272, 346], [300, 305], [355, 282], [410, 300], [440, 348], [480, 355], [510, 395], [508, 440], [480, 470], [440, 472], [412, 464], [388, 482], [350, 484], [300, 475], [245, 480], [200, 450]];
   const cloudIn = [[238, 400, 0.12], [288, 388, 0.13], [350, 340, 0.15], [415, 385, 0.14], [292, 446, 0.16], [355, 450, 0.17], [414, 440, 0.16], [470, 400, 0.12], [236, 445, 0.12], [478, 440, 0.12]];
+  const clouds = []; // cada nube va en su propio grupo para poder moverla
   const cloud = (x0, y0, x1, y1, k = 1, shade = null) => {
     const f = ([x, y, z = 0]) => [x0 + (x - 190) / 320 * (x1 - x0), y0 + (y - 282) / 208 * (y1 - y0), z * k];
     const g = relief(cWin(cloudSil.map(f)), cWin(cloudIn.map(f)), WALL + 0.07, [[0.94, -0.03]]);
-    put(W, shade ? paint(g, M.nube, [{ cut: view(cWin(shade)), m: M.nube_2 }]) : g, M.nube);
+    const c = group('Nube', 0, 0, 0, W);
+    put(c, shade ? paint(g, M.nube, [{ cut: view(cWin(shade)), m: M.nube_2 }]) : g, M.nube);
+    const b = new THREE.Box3().setFromObject(c);
+    clouds.push({ g: c, a: b.min.x, b: b.max.x });
   };
   cloud(190, 282, 512, 490); cloud(207, 848, 582, 1083, 1, [[528, 925], [549, 950], [548, 1030], [528, 1070], [620, 1070], [620, 925]]);
   cloud(708, 765, 1083, 995, 1, [[992, 820], [1018, 860], [1032, 905], [1026, 945], [1000, 1000], [1120, 1000], [1120, 810]]);
   cloud(873, 530, 1165, 722, 0.3, [[948, 720], [950, 575], [975, 553], [1015, 555], [1045, 590], [1048, 720]]); cloud(582, 1018, 775, 1096, 0.4);
+  // Las nubes solo se ven dentro del marco: se recortan con cuatro planos en el borde interior de la ventana
+  const winL = P(798, 230, WALL + 0.07).x, winR = P(1123, 230, WALL + 0.07).x;
+  const winT = P(960, 27, WALL + 0.07).y, winB = P(960, 437, WALL + 0.07).y;
+  const winClip = [new THREE.Plane(V(1, 0, 0), -winL), new THREE.Plane(V(-1, 0, 0), winR), new THREE.Plane(V(0, -1, 0), winT), new THREE.Plane(V(0, 1, 0), -winB)];
+  M.nube.clippingPlanes = winClip; M.nube_2.clippingPlanes = winClip;
   put(W, plate(oval(1039.5, 122.3, 41.5, 41.5, 0, 26), WALL + 0.16, 0.1, 0.02), M.sol);
   [[1038, 67, 90], [1038, 177, 90], [984, 122, 0], [1093, 122, 0], [999, 82, 48], [1077.5, 82, -48], [999, 161.5, -48], [1077.5, 161, 48]].forEach(([x, y, d]) => {
     const a = d * Math.PI / 180, c = Math.cos(a) * 5, q = Math.sin(a) * 5;
@@ -556,18 +565,26 @@ window.buildScene = function (THREE) {
       return V(x + Math.sin(a) * r * u, shelfY + y, pz + Math.cos(a) * r * u);
     })), V(x, shelfY, pz), V(x, shelfY + 0.6, pz)), M.maceta);
   }
+  // Pone una geometría hecha en coordenadas del mundo dentro de un grupo que ya está desplazado
+  const into = (parent, geo, m) => { const w = parent.getWorldPosition(V()); geo.translate(-w.x, -w.y, -w.z); return put(parent, geo, m); };
+  // Rama colgante: se mece desde donde sale de la maceta y cada hoja tiembla un poco
+  const rama = group('Rama', ...P(110, 250, WALL + 0.9).toArray(), plant), hanging = [];
   const leaf = (x, y, rx, ry, rot, z, m = M.hoja) => {
     const a = rot * Math.PI / 180, long = rx >= ry ? a : a + Math.PI / 2, L = Math.max(rx, ry);
     const tip = s => [x + Math.cos(long) * L * 0.5 * s, y + Math.sin(long) * L * 0.5 * s, 0.075];
-    put(plant, relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]), m);
+    const geo = relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]);
+    if (y < 290) return put(plant, geo, m);
+    const c = P(x, y, z), h = group('Hoja', ...c.clone().sub(rama.position).toArray(), rama);
+    hanging.push(h);
+    into(h, geo, m);
   };
   [[54.5, 246, 0.6], [100, 237.6, 0.6], [58, 267, 0.62], [76, 263, 0.75], [113, 263, 0.7], [129, 259, 0.65]]
     .forEach(([x, y, z], i) => leaf(x, y, 15, 12, i * 35 - 40, WALL + z, M.hoja_2));
   [[47.6, 200, 22.5, 14, 18, 0.75], [80.7, 212, 9.5, 10, 0, 0.72], [112.6, 213, 21.5, 14, -5, 0.78], [34.5, 238.7, 23, 15, -15, 0.9], [78, 235, 17, 16, 0, 0.95],
    [142.8, 243.8, 26.5, 15.5, 10, 0.9], [37.8, 283, 20.5, 15, -45, 1.0], [98, 264.5, 14.5, 14.8, 0, 1.0], [160, 291.4, 25, 16, 45, 1.1], [124.6, 301, 18, 22, 8, 1.2],
    [154.4, 334, 15.5, 19, -8, 1.24], [136.3, 371, 16, 19, 0, 1.28], [145.4, 405.8, 18, 16.3, 0, 1.28]].forEach(([x, y, rx, ry, r, z]) => leaf(x, y, rx, ry, r, WALL + z));
-  const stem = pts => put(plant, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
-  stem([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]]);
+  const stem = (pts, parent = plant) => into(parent, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
+  into(rama, tube([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]].map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
   [[47.6, 200, 0.72], [80.7, 212, 0.7], [112.6, 213, 0.75], [36, 239, 0.85], [78, 235, 0.9], [142, 245, 0.86], [39, 282, 0.92], [97, 262, 0.95]]
     .forEach(([x, y, z]) => stem([[80, 283, 0.6], [(80 + x) / 2, Math.min(272, (y + 283) / 2 - 4), (0.6 + z) / 2], [x, y, z]]));
 
@@ -816,5 +833,46 @@ window.buildScene = function (THREE) {
     while (!g.name) g = g.parent;
     o.name = g.name + '_' + o.material.name;
   });
+
+  // ---------- Animación de ambiente ----------
+  root.traverse(o => { if (o.isMesh && /^nube/.test(o.material.name)) o.castShadow = false; }); // las nubes se mueven: sin sombra
+  // Vapor del café: bolitas suaves que suben, crecen y se desvanecen
+  root.updateMatrixWorld(true);
+  let coffee = null;
+  mug.traverse(o => { if (o.isMesh && o.material === M.cafe) coffee = o; });
+  const top = new THREE.Box3().setFromObject(coffee).getCenter(V());
+  const steam = new THREE.Group();
+  steam.name = 'Vapor';
+  root.add(steam);
+  const puffGeo = blob(1, 1, 1, 1, 0.06), puffs = [];
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x6b6b6b, roughness: 1, transparent: true, opacity: 0, depthWrite: false });
+    m.name = 'vapor';
+    const o = new THREE.Mesh(puffGeo, m);
+    o.name = 'Vapor_' + i;
+    steam.add(o);
+    puffs.push(o);
+  }
+  const clouds0 = clouds.map(c => c.g.position.x);
+  root.userData.animar = t => {
+    // Hojas colgantes
+    rama.rotation.z = 0.035 * Math.sin(t * 1.1);
+    rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
+    hanging.forEach((h, i) => { h.rotation.z = 0.09 * Math.sin(t * 1.9 + i * 1.7); h.rotation.x = 0.07 * Math.sin(t * 1.5 + i); });
+    // Nubes: cruzan la ventana de izquierda a derecha y vuelven a entrar por la izquierda
+    clouds.forEach((c, i) => {
+      const lo = winL - c.b, span = winR - c.a - lo;
+      c.g.position.x = clouds0[i] + ((((0.1 * t - lo) % span) + span) % span) + lo;
+    });
+    // Vapor
+    puffs.forEach((o, i) => {
+      const p = (t * 0.2 + i / puffs.length) % 1;
+      o.position.set(top.x + Math.sin(p * 5 + i * 2.1) * 0.15 * p + (i % 2 ? 0.1 : -0.1) * (1 - p), top.y + 0.04 + p * 1.2, top.z + Math.cos(p * 4 + i) * 0.08);
+      o.scale.setScalar(0.06 + 0.17 * p);
+      o.rotation.set(p * 2 + i, p * 3, 0);
+      o.material.opacity = 0.5 * Math.sin(Math.PI * p) * (1 - 0.4 * p);
+    });
+  };
+  root.userData.animar(0);
   return root;
 };
