@@ -33,7 +33,7 @@
 
   function iniciar(THREE) {
     /* ---------- Render ---------- */
-    const FONDO = '#e3d9d9'; // el mismo color de la pared
+    const FONDO = '#b4abab'; // el color de la pared con el cuarto en penumbra
     const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
     render.outputEncoding = THREE.sRGBEncoding;
     render.shadowMap.enabled = true;
@@ -51,8 +51,10 @@
 
     /* ---------- Luz ---------- */
     const rgb = function (r, g, b) { return new THREE.Color().setRGB(r, g, b); };
-    escena.add(new THREE.HemisphereLight(rgb(0.27, 0.32, 0.49), rgb(0.19, 0.23, 0.38), 1));
-    const sol = new THREE.DirectionalLight(rgb(1, 0.94, 0.73), 1.44);
+    // Cuarto en penumbra: estas dos luces bajan al 62 % (el modelo baja igual sus colores fijos);
+    // la luz cálida de la ventana y la fría de la pantalla vienen en el modelo
+    escena.add(new THREE.HemisphereLight(rgb(0.27, 0.32, 0.49), rgb(0.19, 0.23, 0.38), 0.62));
+    const sol = new THREE.DirectionalLight(rgb(1, 0.94, 0.73), 0.9);
     sol.target.position.set(0, -0.5, -1);
     sol.position.set(0.86, 1.33, 1).normalize().multiplyScalar(20).add(sol.target.position);
     sol.castShadow = true;

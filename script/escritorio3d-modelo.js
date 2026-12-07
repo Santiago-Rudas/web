@@ -525,19 +525,23 @@ window.buildScene = function (THREE) {
     put(W, plate([[801, y0], [1115, y0], [1115, y0 + 16.25], [801, y0 + 16.25]], WALL + 0.03, 0.03), M['cielo_' + k]);
   }
   const cloudSil = [[190, 395], [230, 348], [272, 346], [300, 305], [355, 282], [410, 300], [440, 348], [480, 355], [510, 395], [508, 440], [480, 470], [440, 472], [412, 464], [388, 482], [350, 484], [300, 475], [245, 480], [200, 450]];
-  const cloudIn = [[238, 400, 0.12], [288, 388, 0.13], [350, 340, 0.15], [415, 385, 0.14], [292, 446, 0.16], [355, 450, 0.17], [414, 440, 0.16], [470, 400, 0.12], [236, 445, 0.12], [478, 440, 0.12]];
-  const clouds = []; // cada nube va en su propio grupo para poder moverla
-  const cloud = (x0, y0, x1, y1, k = 1, shade = null) => {
-    const f = ([x, y, z = 0]) => [x0 + (x - 190) / 320 * (x1 - x0), y0 + (y - 282) / 208 * (y1 - y0), z * k];
-    const g = relief(cWin(cloudSil.map(f)), cWin(cloudIn.map(f)), WALL + 0.07, [[0.94, -0.03]]);
+  // Nubes planas, pegadas al cielo: quedan siempre detrás del marco, los travesaños y el sol, aunque se gire la escena.
+  // Cada una va en su propio grupo para poder moverla, a una profundidad un poco distinta para que no se mezclen al cruzarse.
+  const clouds = [];
+  const cloud = (x0, y0, x1, y1, i) => {
+    const f = ([x, y]) => [x0 + (x - 190) / 320 * (x1 - x0), y0 + (y - 282) / 208 * (y1 - y0)];
+    const z = WALL + 0.036 + i * 0.004;
+    const flatCloud = (dy, zz) => {
+      const pts = cWin(cloudSil.map(f)).map(([x, y]) => { const p = P(x, y + dy, zz); return new THREE.Vector2(p.x, p.y); });
+      return new THREE.ShapeGeometry(new THREE.Shape(pts)).translate(0, 0, zz);
+    };
     const c = group('Nube', 0, 0, 0, W);
-    put(c, shade ? paint(g, M.nube, [{ cut: view(cWin(shade)), m: M.nube_2 }]) : g, M.nube);
+    put(c, flatCloud(0, z), M.nube);
+    put(c, flatCloud(4, z - 0.0015), M.nube_2); // borde inferior gris, como una sombra plana
     const b = new THREE.Box3().setFromObject(c);
     clouds.push({ g: c, a: b.min.x, b: b.max.x });
   };
-  cloud(190, 282, 512, 490); cloud(207, 848, 582, 1083, 1, [[528, 925], [549, 950], [548, 1030], [528, 1070], [620, 1070], [620, 925]]);
-  cloud(708, 765, 1083, 995, 1, [[992, 820], [1018, 860], [1032, 905], [1026, 945], [1000, 1000], [1120, 1000], [1120, 810]]);
-  cloud(873, 530, 1165, 722, 0.3, [[948, 720], [950, 575], [975, 553], [1015, 555], [1045, 590], [1048, 720]]); cloud(582, 1018, 775, 1096, 0.4);
+  cloud(190, 282, 512, 490, 0); cloud(207, 848, 582, 1083, 1); cloud(708, 765, 1083, 995, 2); cloud(873, 530, 1165, 722, 3); cloud(582, 1018, 775, 1096, 4);
   // Las nubes solo se ven dentro del marco: se recortan con cuatro planos en el borde interior de la ventana
   const winL = P(798, 230, WALL + 0.07).x, winR = P(1123, 230, WALL + 0.07).x;
   const winT = P(960, 27, WALL + 0.07).y, winB = P(960, 437, WALL + 0.07).y;
@@ -747,6 +751,7 @@ window.buildScene = function (THREE) {
   put(mug, tube([[862, 613, mz, 4.6], [879, 614, mz, 4.6], [886, 624, mz, 4.6], [886, 640, mz, 4.6], [880, 653, mz, 4.6], [862, 657, mz, 4.6]], 6), M.taza);
 
   // ---------- Cactus ----------
+  const CACTUS_X = 4.62; // centro de la maceta en el borde derecho de la mesa (la ilustración lo tenía a la izquierda)
   const cac = group('Cactus');
   const cz = zDesk(680) - 33 * U(0);
   put(cac, turned(392.5, cz, [['mesa', 33], [653, 40], [619, 42.8], [618, 38], [624, 37]], 8, 0.5, 0.2), M.maceta);
@@ -777,14 +782,16 @@ window.buildScene = function (THREE) {
   put(cac, plate(capsule([421.5, 509], [410.5, 525], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
 
   // ---------- Final ----------
-  Object.values(M).filter(m => /^(cielo|fijo)_/.test(m.name)).forEach(m => {
-    m.emissive = m.color.clone(); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras
+  // Cuarto en penumbra: los colores fijos y el rebote de luz bajan igual que las luces de la escena (ver escritorio3d.js)
+  const ROOM = 0.62;
+  Object.values(M).filter(m => /^(cielo_|fijo_|nube)/.test(m.name)).forEach(m => {
+    m.emissive = m.color.clone().multiplyScalar(/^fijo/.test(m.name) ? ROOM : 1); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras (el cielo y las nubes de afuera quedan claros)
   });
   // Rebote de luz: una parte del color no depende del sol, por eso sus sombras son más suaves y cálidas
   const bounce = { piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1,
     piel: 0.3, piel_brazo: 0.3, hoja: 0.2, nube: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
   for (const [name, k] of Object.entries(bounce)) {
-    M[name].emissive = M[name].color.clone().multiplyScalar(k);
+    M[name].emissive = M[name].color.clone().multiplyScalar(k * ROOM);
     M[name].color.multiplyScalar(1 - k);
   }
   // Acerca la orientación de cada cara al frente para que el contraste entre caras sea como en la imagen
@@ -812,10 +819,12 @@ window.buildScene = function (THREE) {
     .multiply(new THREE.Matrix4().makeTranslation(-CAM.x, -CAM.y, -CAM.z));
   // La laptop va más adelante que en la ilustración para que quede entera sobre la mesa
   const forward = new THREE.Matrix4().makeTranslation(0, 0, LAP_FWD).multiply(closer);
+  // El cactus pasa al otro lado de la mesa, en el borde derecho
+  const toEdge = new THREE.Matrix4().makeTranslation(CACTUS_X - P(393.6, 600, cz).x * NEAR, 0, 0).multiply(closer);
   for (const g of [desk, lap, mug, cac]) {
     const meshes = [], others = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); else others.push(o); });
-    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : closer).clone().multiply(o.matrixWorld)));
+    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : g === cac ? toEdge : closer).clone().multiply(o.matrixWorld)));
     [...meshes, ...others].forEach(o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); });
   }
   // Punto de giro de cada objeto: centro de su base
@@ -853,8 +862,32 @@ window.buildScene = function (THREE) {
     steam.add(o);
     puffs.push(o);
   }
+  // Luz cálida que entra por la ventana hacia la mesa
+  const sunIn = new THREE.SpotLight(new THREE.Color('#ffb15e'), 2.4, 22, 0.6, 0.9, 1.1);
+  sunIn.name = 'Luz_ventana';
+  sunIn.position.copy(P(960, 230, WALL + 0.6));
+  sunIn.target.position.copy(P(520, 700, 0));
+  root.add(sunIn, sunIn.target);
+  // Luz fría de la pantalla de la laptop: ilumina la cara del programador y se refleja en los lentes
+  let screen = null;
+  lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
+  const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
+  const face = new THREE.Box3().setFromObject(head).getCenter(V());
+  const screenLight = new THREE.SpotLight(new THREE.Color('#8ab6ff'), 2.6, 7, 0.75, 1, 2);
+  screenLight.name = 'Luz_pantalla';
+  screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
+  screenLight.target.position.copy(face);
+  root.add(screenLight, screenLight.target);
+  M.pantalla.emissive = new THREE.Color('#2c4f95'); // la pantalla está encendida
+  for (const name of ['lente', 'lente_2', 'lente_3']) { M[name].roughness = 0.2; M[name].metalness = 0.25; }
+  M.lente_2.emissive = new THREE.Color('#5f86d6'); M.lente_3.emissive = new THREE.Color('#5f86d6'); // brillo de la pantalla en los lentes
+  M.lente.emissive = new THREE.Color('#1d2c4d');
   const clouds0 = clouds.map(c => c.g.position.x);
   root.userData.animar = t => {
+    // La pantalla parpadea muy poco, como cuando cambia lo que muestra, y su reflejo en los lentes la sigue
+    const flicker = 1 + 0.07 * Math.sin(t * 5.3) + 0.04 * Math.sin(t * 13.1);
+    screenLight.intensity = 2.6 * flicker;
+    M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.55 * flicker;
     // Hojas colgantes
     rama.rotation.z = 0.035 * Math.sin(t * 1.1);
     rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
