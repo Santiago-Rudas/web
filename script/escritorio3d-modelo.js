@@ -599,14 +599,15 @@ window.buildScene = function (THREE) {
   // ---------- Silla ----------
   const chair = group('Silla');
   const ZC = -3.0; // respaldo separado de la espalda
-  put(chair, relief(
+  const respaldo = put(chair, relief(
     cLap([[35, 1000], [35, 690], [60, 420], [85, 165], [125, 72], [260, 28], [390, 12], [630, 5], [830, 10], [960, 22], [1085, 68], [1112, 110], [1140, 250], [1188, 545], [1195, 1000]]),
     cLap([[85, 900, 0.16], [75, 600, 0.16], [112, 180, 0.16], [150, 95, 0.16], [400, 40, 0.16], [830, 36, 0.16], [1045, 85, 0.16], [1090, 160, 0.16], [1135, 600, 0.16], [1140, 900, 0.16]]),
     ZC, [[0.99, -0.14], [0.93, -0.3]]), M.cuero);
   // Asiento acolchado y ancho, con espacio para las piernas (el respaldo va un poco más atrás que el torso)
   {
-    const mx = 390 + 730.5 / 3.2, hipL = P(574, 840, -2.35).x, hipR = P(2 * mx - 574, 840, -2.35).x;
-    const cx = (hipL + hipR) / 2, hw = Math.abs(hipR - hipL) / 2 + 0.62, cz = -2.2, hd = 0.86;
+    // Tan ancho como el respaldo, medido a la altura donde el respaldo es más ancho
+    const back = new THREE.Box3().setFromObject(respaldo);
+    const cx = (back.min.x + back.max.x) / 2, hw = (back.max.x - back.min.x) / 2 - 0.04, cz = -2.2, hd = 0.86;
     const yt = -3.18, yb = yt - 0.32;
     put(chair, loft([[yb, hw - 0.08, hd - 0.08, cx, cz], [yb + 0.06, hw, hd, cx, cz], [yt - 0.09, hw, hd, cx, cz], [yt - 0.02, hw - 0.05, hd - 0.05, cx, cz], [yt, hw - 0.14, hd - 0.14, cx, cz]], 40, 0.35), M.cuero_2);
     // Mecanismo debajo del asiento y columna hasta la base de ruedas
