@@ -4,6 +4,8 @@
   Muestra en la sección #escena3d el modelo de escritorio3d-modelo.js.
   De frente usa la misma cámara y la misma luz que la ilustración original (1152 x 922 px).
   Arrastrar gira la escena y un doble clic vuelve a la vista de frente.
+  El café bota vapor y la pantalla de la laptop parpadea de vez en cuando
+  (se detiene si la escena no se ve o si el sistema pide reducir el movimiento).
   Funciona abriendo index.html con doble clic o desde un servidor (necesita internet para Three.js).
 */
 (function () {
@@ -31,22 +33,26 @@
 
   function iniciar(THREE) {
     /* ---------- Render ---------- */
-    const FONDO = '#e3d9d9'; // el mismo color de la pared
+    const FONDO = '#a79f9f'; // el color de la pared con el cuarto en penumbra
     const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
     render.outputEncoding = THREE.sRGBEncoding;
     render.shadowMap.enabled = true;
     render.shadowMap.type = THREE.PCFSoftShadowMap;
-    render.shadowMap.autoUpdate = false; // nada se mueve: las sombras se calculan una sola vez
+    render.shadowMap.autoUpdate = false; // lo que se mueve no da sombra: se calculan una sola vez
     render.shadowMap.needsUpdate = true;
 
     const escena = new THREE.Scene();
     escena.background = new THREE.Color(FONDO);
-    escena.add(window.buildScene(THREE));
+    const modelo = window.buildScene(THREE);
+    escena.add(modelo);
+    const ambiente = modelo.userData.animar; // vapor y parpadeo de la pantalla
 
     /* ---------- Luz ---------- */
     const rgb = function (r, g, b) { return new THREE.Color().setRGB(r, g, b); };
-    escena.add(new THREE.HemisphereLight(rgb(0.27, 0.32, 0.49), rgb(0.19, 0.23, 0.38), 1));
-    const sol = new THREE.DirectionalLight(rgb(1, 0.94, 0.73), 1.44);
+    // Cuarto en penumbra: estas dos luces bajan a la mitad (el modelo baja igual sus colores fijos)
+    // para que resalte la luz neón de la pantalla, que viene en el modelo
+    escena.add(new THREE.HemisphereLight(rgb(0.27, 0.32, 0.49), rgb(0.19, 0.23, 0.38), 0.5));
+    const sol = new THREE.DirectionalLight(rgb(1, 0.94, 0.73), 0.72);
     sol.target.position.set(0, -0.5, -1);
     sol.position.set(0.86, 1.33, 1).normalize().multiplyScalar(20).add(sol.target.position);
     sol.castShadow = true;
@@ -98,11 +104,15 @@
       dibujar();
     }
 
-    /* ---------- Giro suave: solo dibuja mientras la cámara se mueve ---------- */
+    /* ---------- Animación: giro suave de la cámara y movimiento del ambiente ---------- */
+    // El ambiente se mueve solo si la escena está en pantalla, la pestaña está visible
+    // y el usuario no pidió reducir el movimiento. Si no, solo se dibuja cuando gira la cámara.
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let cuadro = 0, anterior = 0;
+    let cuadro = 0, anterior = 0, enPantalla = true;
+    const vivo = function () { return !!ambiente && !quieto.matches && enPantalla && !document.hidden; };
 
-    function animar(ahora) {
+    function paso(ahora) {
+      cuadro = 0;
       const dt = Math.min((ahora - anterior) / 1000, 0.05);
       anterior = ahora;
       const suave = 1 - Math.exp(-dt * 9);
@@ -112,11 +122,16 @@
       if (falta < 0.0005) {
         vista.x = vista.destinoX;
         vista.y = vista.destinoY;
-        cuadro = 0;
-      } else {
-        cuadro = requestAnimationFrame(animar);
       }
+      const animado = vivo();
+      if (animado) ambiente(ahora / 1000);
       dibujar();
+      if (animado || falta >= 0.0005) cuadro = requestAnimationFrame(paso);
+    }
+    function arrancar() {
+      if (cuadro) return;
+      anterior = performance.now();
+      cuadro = requestAnimationFrame(paso);
     }
     function mover(x, y) {
       vista.destinoX = THREE.MathUtils.clamp(x, -1.2, 1.2);
@@ -125,11 +140,16 @@
         vista.x = vista.destinoX;
         vista.y = vista.destinoY;
         dibujar();
-      } else if (!cuadro) {
-        anterior = performance.now();
-        cuadro = requestAnimationFrame(animar);
+      } else {
+        arrancar();
       }
     }
+    new IntersectionObserver(function (entradas) {
+      enPantalla = entradas[0].isIntersecting;
+      if (enPantalla) arrancar();
+    }).observe(seccion);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) arrancar(); });
+    if (quieto.addEventListener) quieto.addEventListener('change', arrancar);
 
     /* ---------- Mouse y pantalla táctil ---------- */
     let arrastre = null;
@@ -161,5 +181,6 @@
     new ResizeObserver(ajustarTamano).observe(lienzo);
     ajustarTamano();
     seccion.classList.add('lista');
+    arrancar();
   }
 })();

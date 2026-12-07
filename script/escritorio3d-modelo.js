@@ -856,14 +856,19 @@ window.buildScene = function (THREE) {
     .forEach(([a, b]) => whisker(kh, cCal, a, b, khz + 0.64));
 
   // ---------- Final ----------
+  // Cuarto en penumbra para que resalte la luz de la pantalla: los colores fijos y el rebote de luz
+  // bajan igual que las luces de la escena (ver escritorio3d.js). El cielo de afuera queda claro.
+  const ROOM = 0.5;
   Object.values(M).filter(m => /^(cielo|fijo)_/.test(m.name)).forEach(m => {
-    m.emissive = m.color.clone(); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras
+    m.emissive = m.color.clone().multiplyScalar(/^fijo/.test(m.name) ? ROOM : 1); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras
   });
+  // Lo de afuera (nubes, sol y colinas) sigue con la luz del día
+  for (const name of ['nube', 'nube_2', 'sol', 'sol_2', 'colina', 'colina_2']) M[name].emissive = M[name].color.clone().multiplyScalar(0.55);
   // Rebote de luz: una parte del color no depende del sol, por eso sus sombras son más suaves y cálidas
   const bounce = { gato_blanco: 0.4, gato_blanco_luz: 0.4, tab_claro_luz: 0.3, hocico: 0.4, rosa_2: 0.4, rosa_3: 0.5, piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1, naranja: 0.36, ojera: 0.32, ojera_2: 0.34, rosa: 0.3, nariz: 0.3, tab_claro: 0.3, tab_medio: 0.24, tab_raya: 0.24, tab_oscuro: 0.1,
     piel: 0.3, piel_brazo: 0.3, hoja: 0.2, nube: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
   for (const [name, k] of Object.entries(bounce)) {
-    M[name].emissive = M[name].color.clone().multiplyScalar(k);
+    M[name].emissive.add(M[name].color.clone().multiplyScalar(k * ROOM));
     M[name].color.multiplyScalar(1 - k);
   }
   // Acerca la orientación de cada cara al frente para que el contraste entre caras sea como en la imagen
@@ -910,5 +915,85 @@ window.buildScene = function (THREE) {
     while (!g.name) g = g.parent;
     o.name = g.name + '_' + o.material.name;
   });
+
+  // ---------- Animación de ambiente ----------
+  root.updateMatrixWorld(true);
+  // Vapor del café: bolitas suaves que suben, crecen y se desvanecen
+  let coffee = null;
+  mug.traverse(o => { if (o.isMesh && o.material === M.cafe) coffee = o; });
+  const top = new THREE.Box3().setFromObject(coffee).getCenter(V());
+  const steam = new THREE.Group();
+  steam.name = 'Vapor';
+  root.add(steam);
+  const puffGeo = blob(1, 1, 1, 1, 0.06), puffs = [];
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x8a8a8a, roughness: 1, transparent: true, opacity: 0, depthWrite: false });
+    m.name = 'vapor';
+    const o = new THREE.Mesh(puffGeo, m);
+    o.name = 'Vapor_' + i;
+    steam.add(o);
+    puffs.push(o);
+  }
+  // Luz fría de la pantalla de la laptop: ilumina la cara del programador y se refleja en los lentes
+  let screen = null;
+  lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
+  const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
+  const face = new THREE.Box3().setFromObject(head).getCenter(V());
+  const SCREEN = 9;
+  const screenLight = new THREE.SpotLight(new THREE.Color('#3d84ff'), SCREEN, 4.3, 0.5, 0.9, 1.2);
+  screenLight.name = 'Luz_pantalla';
+  screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
+  screenLight.target.position.copy(face);
+  root.add(screenLight, screenLight.target);
+  // Resplandor que se derrama sobre la mesa, las manos y la camisa
+  const SPILL = 6;
+  const spill = new THREE.PointLight(new THREE.Color('#3f8cff'), SPILL, 4.5, 1.5);
+  spill.name = 'Luz_pantalla_reflejo';
+  spill.position.copy(glow).add(V(0, -0.2, -0.5));
+  root.add(spill);
+  M.pantalla.emissive = new THREE.Color('#4a86ff'); // la pantalla está encendida
+  for (const name of ['lente', 'lente_2', 'lente_3']) { M[name].roughness = 0.15; M[name].metalness = 0.3; }
+  M.lente.emissive = new THREE.Color('#4f7fe0');
+  M.lente_2.emissive = M.lente_3.emissive = new THREE.Color('#b8d4ff'); // el brillo neón de la pantalla en los vidrios
+  // Halo neón detrás de la tapa: se ve desde el frente como un borde de luz alrededor de la laptop
+  const haloTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(110,170,255,0.8)'); gr.addColorStop(0.5, 'rgba(80,150,255,0.35)'); gr.addColorStop(1, 'rgba(60,120,255,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  })();
+  const haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  haloMat.name = 'halo_pantalla';
+  const lid = new THREE.Box3().setFromObject(screen), lidSize = lid.getSize(V());
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(lidSize.x * 1.35, lidSize.y * 1.5), haloMat);
+  halo.name = 'Halo_pantalla';
+  halo.position.copy(glow).add(V(0, 0.05, -0.12));
+  root.add(halo);
+  // La pantalla brilla parejo y de vez en cuando parpadea unos instantes; el reflejo en los lentes la sigue
+  const flicker = t => {
+    let f = 1 + 0.03 * Math.sin(t * 5.3);
+    for (const [period, offset] of [[7.3, 0], [11.9, 4.1]]) {
+      const b = (t + offset) % period;
+      if (b < 0.45) f *= Math.sin(b * 47) > 0.15 ? 1 : 0.3;
+    }
+    return f;
+  };
+  root.userData.animar = t => {
+    const f = flicker(t);
+    screenLight.intensity = SCREEN * f;
+    spill.intensity = SPILL * f;
+    haloMat.opacity = 0.45 * f;
+    M.pantalla.emissiveIntensity = f;
+    M.lente.emissiveIntensity = M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = f;
+    puffs.forEach((o, i) => {
+      const p = (t * 0.2 + i / puffs.length) % 1;
+      o.position.set(top.x + Math.sin(p * 5 + i * 2.1) * 0.15 * p + (i % 2 ? 0.1 : -0.1) * (1 - p), top.y + 0.04 + p * 1.2, top.z + Math.cos(p * 4 + i) * 0.08);
+      o.scale.setScalar(0.06 + 0.17 * p);
+      o.rotation.set(p * 2 + i, p * 3, 0);
+      o.material.opacity = 0.55 * Math.sin(Math.PI * p) * (1 - 0.4 * p);
+    });
+  };
+  root.userData.animar(1);
   return root;
 };

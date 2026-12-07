@@ -129,7 +129,7 @@ body{
     height: 100svh; /* en el móvil descuenta la barra del navegador */
     min-height: 320px;
     overflow: hidden;
-    background-color: #e3d9d9; /* el mismo color de la pared */
+    background-color: #a79f9f; /* el color de la pared con el cuarto en penumbra */
 }
 
 .escena3d canvas{
