@@ -237,7 +237,7 @@ body{
 .boton-tool.perfil{ background-color: var(--clr); width: 80%; color: #fff;}
 .boton-tool.ai{ background-color: #F7941D; width: 80%;}
 .boton-tool.ps{ background-color: #001C34; width: 80%;}
-.boton-tool.ae{ background-color: #11005C; width: 80%;}
+.boton-tool.react{ background-color: #20232A; width: 80%;}
 .boton-tool.html{ background-color: #E14F26; width: 80%;}
 .boton-tool.css{ background-color: #1B73B8; width: 80%;}
 .boton-tool.js{ background-color: #F2E529; width: 80%;}

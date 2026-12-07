@@ -17,149 +17,60 @@ var perfilText = document.getElementById('perfil-text');
 
 
 
-function activarAi()
+// Textos de la presentación: perfil y cada herramienta
+var textoPerfil = [
+    "Diseñador gráfico con más de 9 años de experiencia en impresión, empaques, rotulación, identidad de marca y branding comercial.",
+    "Desde hace más de 2 años me formo en desarrollo web: completé el bootcamp de 4Geeks Academy y el certificado en Desarrollo Web de la Universidad Santa María La Antigua de Panamá.",
+    "Hoy trabajo con React, Node.js, SQL y HTML, e integro la inteligencia artificial para agilizar el desarrollo. Uno criterio visual y código para crear productos que se ven bien y funcionan."
+];
+
+var herramientas = {
+    ai: { img: 'ai-color.png', fondo: '#F7941D', color: '#0F0F11',
+        texto: "Más de 9 años creando logotipos, identidades de marca, ilustración vectorial, empaques y material publicitario para impresión y medios digitales." },
+    ps: { img: 'ps-color.png', fondo: '#001C34', color: '#ffffff',
+        texto: "Retoque fotográfico, composición y piezas visuales para publicidad, redes sociales y web, con el ojo de quien lleva años preparando archivos para producción." },
+    react: { img: 'react-color.svg', fondo: '#20232A', color: '#ffffff',
+        texto: "Construyo interfaces con React a partir de componentes reutilizables, conectadas a APIs propias con Node.js y bases de datos SQL." },
+    html: { img: 'html-color.png', fondo: '#E14F26', color: '#ffffff',
+        texto: "Maquetación semántica y accesible: la base de cada proyecto web que diseño y desarrollo." },
+    css: { img: 'css-color.png', fondo: '#1B73B8', color: '#ffffff',
+        texto: "Llevo mi experiencia en diseño al navegador: layouts con Flexbox y Grid, diseño responsive y animaciones cuidadas." },
+    js: { img: 'js-color.png', fondo: '#F2E529', color: '#0F0F11',
+        texto: "JavaScript es el centro de mi trabajo, del navegador a Node.js. Uso inteligencia artificial para agilizar la escritura, las pruebas y la depuración del código." }
+};
+
+function mostrarHerramienta(clave)
 {
-    divContent.innerHTML= '';
-    //crea elemento img
-    var imagenAi = document.createElement('img');
-    imagenAi.src = 'imagenes/logos-software/ai-color.png'
-    var textAi = document.createElement('p');
-    textAi.textContent = "Como diseñador gráfico en Adobe Illustrator, destacó en la creación de logotipos, ilustraciones, arte vectorial, y diseño de materiales promocionales como flyers y tarjetas de presentación. Mi habilidad se extiende al diseño de envases, camisetas y elementos gráficos para sitios web.";
-    textAi.style.color = '#0F0F11';
-    divPerfil.style.backgroundColor = '#F7941D';
-    divContent.appendChild(imagenAi);
-    divContent.appendChild(textAi);
+    var h = herramientas[clave];
+    divContent.innerHTML = '';
+    var imagen = document.createElement('img');
+    imagen.src = 'imagenes/logos-software/' + h.img;
+    imagen.alt = clave;
+    var texto = document.createElement('p');
+    texto.textContent = h.texto;
+    texto.style.color = h.color;
+    divPerfil.style.backgroundColor = h.fondo;
+    divContent.appendChild(imagen);
+    divContent.appendChild(texto);
 }
 
-function activarPs()
-{
-    divContent.innerHTML= '';
-        
-    //crea elemento img
-    var imagenPs = document.createElement('img');
-    imagenPs.src = 'imagenes/logos-software/ps-color.png';
-
-    var textPs = document.createElement('p');
-    textPs.textContent = "Con experiencia en Adobe Photoshop, en la creación y manipulación de imágenes, abordando diversas áreas como retoque fotográfico, composición visual y diseño de elementos gráficos para aplicaciones variadas. Mis habilidades se extienden desde la edición avanzada de fotografías hasta la creación de composiciones visuales impactantes para publicidad, redes sociales y proyectos multimedia.";
-
-    
-    textPs.style.color = '#ffffff';
-
-    divPerfil.style.backgroundColor = '#001C34';
-
-    divContent.appendChild(imagenPs);
-    divContent.appendChild(textPs);
-
-}
-
-function activarAe()
-{
-    divContent.innerHTML= '';
-        
-    //crea elemento img
-    var imagenAe = document.createElement('img');
-    imagenAe.src = 'imagenes/logos-software/ae-color.png';
-
-    var textAe = document.createElement('p');
-    textAe.textContent = "He desarrollado habilidades en la creación y manipulación de elementos visuales, abordando diversas áreas como animación, efectos especiales y diseño de gráficos en movimiento para aplicaciones variadas.";
-
-    
-    textAe.style.color = '#ffffff';
-
-    divPerfil.style.backgroundColor = '#11005C';
-
-    divContent.appendChild(imagenAe);
-    divContent.appendChild(textAe);
-
-}
-
-function activarHtml()
-{
-    divContent.innerHTML= '';
-        
-    //crea elemento img
-    var imagenHtml = document.createElement('img');
-    imagenHtml.src = 'imagenes/logos-software/html-color.png';
-
-    var textHtml = document.createElement('p');
-    textHtml.textContent = "Como diseñador gráfico, me atrajo el fascinante mundo del diseño de páginas web y decidí aventurarme en la programación, fusionando mis habilidades en diseño y maquetación web.";
-
-    
-    textHtml.style.color = '#ffffff';
-
-    divPerfil.style.backgroundColor = '#E14F26';
-
-    divContent.appendChild(imagenHtml);
-    divContent.appendChild(textHtml);
-
-}
-
-function activarCss()
-{
-    divContent.innerHTML= '';
-        
-    //crea elemento img
-    var imagenCss = document.createElement('img');
-    imagenCss.src = 'imagenes/logos-software/css-color.png';
-
-    var textCss = document.createElement('p');
-    textCss.textContent = "Aprender CSS ha sido una de las experiencias más gratificantes para mí. Combinar esta habilidad con mi destreza en diseño se siente orgánico y natural. Espero poder maximizar mis habilidades y ofrecer proyectos de alta calidad visual.";
-
-    
-    textCss.style.color = '#ffffff';
-
-    divPerfil.style.backgroundColor = '#1B73B8';
-
-    divContent.appendChild(imagenCss);
-    divContent.appendChild(textCss);
-
-}
-
-function activarJs()
-{;
-    divContent.innerHTML= '';
-        
-    //crea elemento img
-    var imagenJs = document.createElement('img');
-    imagenJs.src = 'imagenes/logos-software/js-color.png';
-
-    var textJs = document.createElement('p');
-    textJs.textContent = "Programador autodidacta en busca de abrirse camino en la industria. Estaré compartiendo los proyectos que realice en mi camino hacia la excelencia, con el objetivo de convertirme en el mejor en mi campo del programador.diseñador y programador ";
-    
-    
-    textJs.style.color = '#0F0F11';
-
-    divPerfil.style.backgroundColor = '#F2E529';
-
-    divContent.appendChild(imagenJs);
-    divContent.appendChild(textJs);
-
-}
+function activarAi() { mostrarHerramienta('ai'); }
+function activarPs() { mostrarHerramienta('ps'); }
+function activarReact() { mostrarHerramienta('react'); }
+function activarHtml() { mostrarHerramienta('html'); }
+function activarCss() { mostrarHerramienta('css'); }
+function activarJs() { mostrarHerramienta('js'); }
 
 function activarPerfil()
 {
-    divContent.innerHTML= '';
-
-    var rutaAlArchivo = 'ruta/al/archivo/archivo.txt';
-
-    var textuserOne = document.createElement('p');
-    textuserOne.textContent = "Soy un diseñador gráfico autodidacta con más de 7 años de experiencia en la industria gráfica, empezando en diseño para impresión, paquetería y rotulaciones tanto para interiores como exteriores. A lo largo de mi trayectoria, he ampliado mi experiencia hacia áreas como la creación de logotipos, marcas, branding y diseño gráfico comercial.";
-
-    var textuserTwo = document.createElement('p');
-    textuserTwo.textContent = "Mi compromiso constante con el aprendizaje y la mejora ha sido un motor que ha ampliado mi camino profesional. La curiosidad y la búsqueda de la excelencia me abrieron un camino al diseño de páginas web, fusionando mis habilidades en diseño gráfico, branding y desarrollo web.";
-
-    var textuserThree = document.createElement('p');
-    textuserThree.textContent = "Mi enfoque es ofrecer soluciones gráficas integrales, fusionando la estética visual con la funcionalidad web, para proporcionar a mis clientes productos que no solo destacan visualmente, sino que también cumplen con los objetivos comerciales de manera efectiva. Estoy comprometido con la excelencia y la innovación constante en cada proyecto que emprendo.";
-
-    textuserOne.style.color = '#ffffff';
-    textuserTwo.style.color = '#ffffff';
-    textuserThree.style.color = '#ffffff';
-
+    divContent.innerHTML = '';
     divPerfil.style.backgroundColor = '#0F0F11';
-
-        divContent.appendChild(textuserOne);
-        divContent.appendChild(textuserTwo);
-        divContent.appendChild(textuserThree);
+    textoPerfil.forEach(function (t) {
+        var p = document.createElement('p');
+        p.textContent = t;
+        p.style.color = '#ffffff';
+        divContent.appendChild(p);
+    });
 }
 
 
