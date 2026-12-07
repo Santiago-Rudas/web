@@ -49,10 +49,9 @@ window.buildScene = function (THREE) {
   mat('armazon', '#2b2829'); mat('lente', '#afa3a3'); mat('lente_2', '#b8aeb0'); mat('lente_3', '#bea9a4');
   mat('laptop', '#ddcfcc'); mat('pantalla', '#25324f'); mat('taza', '#dacfce'); mat('cafe', '#50362a');
   mat('cactus', '#7a9b3f'); mat('cactus_2', '#8fb04b'); mat('espina', '#b7a357'); mat('chispa', '#f5c846');
-  mat('gato_blanco', '#ded4d2'); mat('gato_blanco_luz', '#ddd3d1'); mat('hocico', '#cbc1c3'); mat('naranja', '#d9964e'); mat('ojera_2', '#dba765'); mat('rosa', '#df918a'); mat('rosa_2', '#b8726c'); mat('rosa_3', '#80505a'); mat('nariz', '#dc8d84');
-  mat('tab_claro', '#b88a5e'); mat('tab_claro_luz', '#c08d5c'); mat('tab_medio', '#7b5b42'); mat('tab_oscuro', '#3e2f27'); mat('tab_raya', '#80573f'); mat('ojera', '#dcb07c');
-  mat('ojo', '#37302f'); mat('bigote', '#f7f2f2'); mat('brillo', '#fbf8f4');
-  mat('iris_ambar', '#d39a32'); mat('iris_verde', '#bcb54a'); mat('naranja_tab', '#c8813f'); mat('naranja_claro', '#e9c48f');
+  mat('gato_piel', '#ffffff', 0.9); mat('gato_rosa', '#f2a3a8'); mat('gato_nariz', '#ec8a90'); mat('gato_linea', '#2f2727', 0.6);
+  M.gato_piel.vertexColors = true; // el color de cada punto del pelaje viene de la geometría (blanco y naranja)
+  M.gato_piel.emissive = new THREE.Color(0.15, 0.135, 0.125); // rebote de luz: el blanco no se ve gris en la sombra
 
   // ---------- Utilidades de geometría ----------
   function fromTris(tris) {
@@ -760,170 +759,137 @@ window.buildScene = function (THREE) {
   put(cac, plate(capsule([389, 495], [389, 515], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
   put(cac, plate(capsule([421.5, 509], [410.5, 525], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
 
-  // ---------- Gatos ----------
-  // Volúmenes reales (no calcados): las patas, el cuello y la cola nacen dentro del cuerpo,
-  // así no se ven piezas sueltas al girar la escena. Todo se arma en coordenadas del mundo.
-  // Colores tomados de las fotos de los gatos reales.
-  const M4 = (pos, rot = [0, 0, 0], s = 1) => new THREE.Matrix4().compose(V(...pos),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), V(s, s, s));
-  const bake = (obj, m) => { obj.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(m); }); return obj; };
-  const band = (v, k) => ((Math.floor(v * k) % 2) + 2) % 2 === 0; // franjas alternadas
-  const near = spots => c => spots.some(([x, y, z, r]) => (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2 < r * r);
-  // Curva suave que pasa por los puntos (Catmull-Rom en cada número): más anillos y más polígonos
-  const smooth = (pts, k = 3) => {
-    const out = [], L = pts.length;
-    for (let i = 0; i < L - 1; i++) for (let s = 0; s < k; s++) {
-      const t = s / k, a = pts[Math.max(i - 1, 0)], b = pts[i], c = pts[i + 1], d = pts[Math.min(i + 2, L - 1)];
-      out.push(b.map((p1, j) => {
-        const p0 = a[j], p2 = c[j], p3 = d[j];
-        return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
-      }));
-    }
-    out.push(pts[L - 1]);
-    return out;
-  };
-  const cLimb = (pts, n = 12, round = 0.5) => limb(smooth(pts), n, round);
-  const cLoft = (rows, n = 18) => loft(smooth(rows), n);
-  const cBlob = (sx, sy, sz, k = 0.012) => blob(sx, sy, sz, 2, k);
-  // Reparte las caras por material según su centro: así salen manchas y rayas facetadas
-  function tint(geo, base, rules = []) {
-    const out = new THREE.Group(), bins = new Map();
-    for (const t of toTris(geo)) {
-      const c = V().add(t[0]).add(t[1]).add(t[2]).multiplyScalar(1 / 3);
-      const r = rules.find(([, f]) => f(c));
-      const m = r ? r[0] : base;
-      if (!bins.has(m)) bins.set(m, []);
-      bins.get(m).push(t);
-    }
-    for (const [m, tris] of bins) out.add(new THREE.Mesh(fromTris(tris), m));
-    return out;
-  }
-  // Placa triangular delgada (interior de las orejas)
-  function triPlate(a, b, c, t) {
-    const n = V().subVectors(b, a).cross(V().subVectors(c, a)).normalize().multiplyScalar(t);
-    const [A, B, C] = [a, b, c].map(p => p.clone().sub(n));
-    return fromTris(outward([[a, b, c], [A, C, B], [a, A, B], [a, B, b], [b, B, C], [b, C, c], [c, C, A], [c, A, a]]));
-  }
-  // Estilo low poly facetado: pocas caras, sombreado plano y vértices movidos un poco al azar
-  const facet = (geo, k = 0.012) => jitter(geo, k);
-  // Anillos a lo largo de Z: filas [z, rx, ry, cx, cy]
-  function loftZ(rows, n) {
-    const rings = rows.map(([z, rx, ry, cx = 0, cy = 0]) => Array.from({ length: n }, (_, i) => {
-      const a = i / n * Math.PI * 2;
-      return V(cx + rx * Math.cos(a), cy + ry * Math.sin(a), z);
-    }));
-    const end = r => V(r[3] || 0, r[4] || 0, r[0]);
-    return skin(rings, end(rows[0]), end(rows[rows.length - 1]));
-  }
-  // Oreja: pirámide alta y de base ancha; el interior rosado va encima del frente
-  function catEar(outer, inner) {
-    const BL = V(-0.2, 0, 0), BR = V(0.2, 0, 0), T = V(0.02, 0.44, -0.05), BB = V(0, 0.01, -0.15), BM = V(0, 0.2, -0.11);
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(fromTris(outward([[BL, BR, T], [BL, T, BM], [BL, BM, BB], [BR, BB, BM], [BR, BM, T], [BL, BB, BR]])), outer));
-    const k = 0.6, mid = V().add(BL).add(BR).add(T).multiplyScalar(1 / 3).add(V(0, -0.03, 0));
-    const n = V().subVectors(BR, BL).cross(V().subVectors(T, BL)).normalize();
-    const [a, b, c] = [BL, BR, T].map(p => mid.clone().lerp(p, k).addScaledVector(n, 0.01));
-    g.add(new THREE.Mesh(triPlate(a, b, c, 0.012), inner));
-    return g;
-  }
-  // Cabeza en coordenadas propias (mira hacia +Z): cráneo ancho, mejillas llenas y hocico corto
-  function catHead(o) {
-    const skull = facet(loftZ(smooth([[-0.42, 0.28, 0.3, 0, 0.06], [-0.3, 0.5, 0.46, 0, 0.06], [-0.05, 0.62, 0.53, 0, 0.03], [0.2, 0.6, 0.5, 0, -0.02],
-      [0.36, 0.46, 0.38, 0, -0.08], [0.47, 0.22, 0.19, 0, -0.16], [0.53, 0.07, 0.07, 0, -0.17]], 2), 10), 0.01);
-    const probe = new THREE.Mesh(skull, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
-    const onSkull = (from, d) => { ray.set(from, d.normalize()); const h = ray.intersectObject(probe)[0]; return [h.point, h.face.normal.clone()]; };
-    const g = new THREE.Group();
-    g.add(tint(skull, o.skin, o.rules));
-    const add = (geo, m) => g.add(new THREE.Mesh(geo, m));
-    const stick = (geo, m, [p, n], back, spin = 0) => {
-      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), spin));
-      add(geo.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(n, -back), q, V(1, 1, 1))), m);
+  // ---------- Gato ----------
+  // Gato gordito y redondo, de superficie suave (muchos polígonos y normales suavizadas):
+  // blanco con manchas naranjas en la cabeza y el lomo, ojos cerrados, sonrisa y la cola hacia arriba.
+  // Se arma mirando hacia +Z con el piso en y = 0 y al final se coloca sobre la mesa.
+  const cat = group('Gato');
+  {
+    const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+    const WHITE = lin('#fbf6f1'), ORANGE = lin('#f08a2a');
+    const smooth = THREE.MathUtils.smoothstep;
+    const meshes = [];
+    const add = (geo, m) => { const o = new THREE.Mesh(geo, m); cat.add(o); meshes.push(o); return o; };
+    // Elipsoide suave; "shape" deforma cada vértice en coordenadas normalizadas (-1..1)
+    const ellipsoid = (r, pos, rot = [0, 0, 0], shape = null, w = 56, h = 40) => {
+      const g = new THREE.SphereGeometry(1, w, h), p = g.attributes.position, v = V();
+      if (shape) for (let i = 0; i < p.count; i++) { shape(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); }
+      g.scale(...r);
+      g.applyMatrix4(new THREE.Matrix4().compose(V(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), V(1, 1, 1)));
+      g.computeVertexNormals();
+      return g;
+    };
+    // Pelaje: blanco que pasa suavemente a naranja según "mask" (0 blanco, 1 naranja)
+    const fur = (geo, mask = () => 0) => {
+      const p = geo.attributes.position, col = new Float32Array(p.count * 3), v = V(), c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        c.copy(WHITE).lerp(ORANGE, THREE.MathUtils.clamp(mask(v.fromBufferAttribute(p, i)), 0, 1));
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return add(geo, M.gato_piel);
+    };
+
+    // Cuerpo: un frijol gordito, un poco más ancho atrás
+    const BODY = V(0, 0.98, -0.2), BR = V(0.84, 0.72, 1.12);
+    const saddle = v => {
+      const q = v.clone().sub(BODY).divide(BR);
+      return smooth(q.y - 0.46 + 0.1 * Math.sin(q.z * 5), -0.06, 0.06) * smooth(0.35 - q.z, -0.08, 0.08) * smooth(q.z + 0.68, -0.08, 0.08);
+    };
+    fur(ellipsoid(BR.toArray(), BODY.toArray(), [0, 0, 0], v => { v.x *= 1 + 0.08 * (-v.z); v.y *= 1 + 0.05 * (-v.z); }), saddle);
+
+    // Cabeza: grande, con mejillas anchas abajo
+    const HEAD = V(0, 1.3, 0.85), HR = V(0.9, 0.78, 0.82);
+    const cap = v => { // gorro naranja que baja por el lado derecho y deja la cara blanca
+      const q = v.clone().sub(HEAD).divide(HR);
+      return smooth(q.y - (0.45 - 0.4 * q.x + 0.55 * Math.max(0, q.z - 0.2)) + 0.06 * Math.sin(q.x * 9), -0.05, 0.05) * smooth(q.z + 0.15, -0.1, 0.1);
+    };
+    const head = fur(ellipsoid(HR.toArray(), HEAD.toArray(), [0, 0, 0], v => { if (v.y < 0) v.x *= 1 + 0.14 * -v.y; }), cap);
+    // Hocico de dos lóbulos y barbilla
+    const lobes = [-1, 1].map(sx => fur(ellipsoid([0.17, 0.13, 0.12], [sx * 0.115, 1.08, 1.58], [0, sx * 0.3, 0], null, 32, 24)));
+    fur(ellipsoid([0.14, 0.08, 0.1], [0, 0.94, 1.5], [0, 0, 0], null, 32, 24));
+
+    // Proyecta puntos (x, y) sobre la superficie de la cara, mirando desde el frente
+    const ray = new THREE.Raycaster();
+    const onFace = (x, y, targets = [head, ...lobes], lift = 0.008) => {
+      ray.set(V(x, y, 5), V(0, 0, -1));
+      const h = ray.intersectObjects(targets)[0];
+      return h.point.addScaledVector(h.face.normal, lift);
+    };
+    // Trazo oscuro y fino (ojos, boca, bigotes) que sigue la superficie
+    const stroke = (pts, r = 0.014, targets) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => onFace(x, y, targets)));
+      add(new THREE.TubeGeometry(curve, pts.length * 8, r, 8, false), M.gato_linea);
+      for (const t of [0, 1]) add(new THREE.SphereGeometry(r, 8, 6).translate(...curve.getPoint(t).toArray()), M.gato_linea);
     };
     for (const sx of [-1, 1]) {
-      // Ojos grandes y oscuros, con un aro fino del color del iris
-      const at = onSkull(V(0, 0, 0), V(sx * 0.27, 0.05, 0.42));
-      stick(blob(0.125, 0.145, 0.03, 1, 0), M.ojo, at, 0.014, -sx * 0.3);
-      stick(blob(0.1, 0.12, 0.035, 1, 0), o.iris, at, 0.01, -sx * 0.3);
-      stick(blob(0.085, 0.112, 0.035, 1, 0), M.ojo, at, 0.006, -sx * 0.3);
-      g.add(bake(catEar(o.ear, o.earIn), M4([sx * 0.34, 0.36, -0.08], [-0.05, sx * 0.3, -sx * 0.22])));
+      const cx = sx * 0.36;
+      stroke(Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [cx + (t - 0.5) * 0.28, 1.36 + 0.075 * Math.sin(Math.PI * t)]; }), 0.016); // ojo cerrado feliz
+      for (const [y, dy] of [[1.14, 0.03], [1.05, 0], [0.96, -0.03]]) stroke([[sx * 0.6, y], [sx * 0.72, y + dy]], 0.01); // bigotes pintados
     }
-    stick(blob(0.055, 0.035, 0.035, 1, 0), M.nariz, onSkull(V(0, -0.08, 0), V(0, 0, 1)), 0.01);
-    add(facet(blob(0.17, 0.09, 0.15, 1, 0)).translate(0, -0.3, 0.3), o.white); // barbilla
-    return g;
-  }
-  // Gato sentado en coordenadas propias: mira hacia +Z, el piso en y = 0 y mide ~3.1 hasta las orejas.
-  // o.reach: punto del mundo que toca con la pata delantera izquierda (opcional)
-  function sittingCat(parent, headParent, o) {
-    const world = M4(o.pos, [0, o.yaw, 0], o.s), g = new THREE.Group();
-    const add = (geo, base, rules = []) => g.add(tint(geo, base, rules));
-    add(facet(loft(smooth([[0.02, 0.5, 0.62, 0, -0.18], [0.3, 0.64, 0.8, 0, -0.2], [0.65, 0.62, 0.78, 0, -0.14], [1.0, 0.5, 0.62, 0, 0.0],
-      [1.35, 0.42, 0.5, 0, 0.14], [1.62, 0.35, 0.4, 0, 0.24], [1.82, 0.22, 0.26, 0, 0.3]], 2), 10), 0.02), o.coat, o.body); // torso
-    add(facet(blob(0.4, 0.55, 0.34, 1, 0)).translate(0, 1.15, 0.42), o.bib); // pecho
-    add(facet(limb([[0, 1.55, 0.22, 0.3], [0, 2.05, 0.42, 0.27]], 8, 0.3)), o.coat, o.body); // cuello
+    stroke([[-0.21, 1.07], [-0.11, 1.0], [0, 1.065], [0.11, 1.0], [0.21, 1.07]], 0.013); // sonrisa en "w"
+    stroke([[0, 1.15], [0, 1.07]], 0.011);
+    const nose = onFace(0, 1.19, undefined, 0);
+    add(ellipsoid([0.07, 0.05, 0.045], nose.toArray(), [0, 0, 0], v => { if (v.y < 0) v.x *= 1 + 0.5 * v.y; }, 24, 16), M.gato_nariz);
+
+    // Orejas: conos suaves, la derecha naranja; interior rosado
     for (const sx of [-1, 1]) {
-      add(facet(blob(0.3, 0.5, 0.6, 1, 0), 0.02).translate(sx * 0.42, 0.48, -0.22), o.coat, o.body); // muslo
-      add(facet(blob(0.15, 0.1, 0.3, 1, 0)).translate(sx * 0.55, 0.09, 0.3), o.paw); // pata trasera
-      const raised = o.reach && sx > 0, legRules = sx > 0 ? o.legL : o.legR;
-      if (raised) {
-        const t = V(...o.reach).applyMatrix4(world.clone().invert());
-        add(facet(limb(smooth([[0.2, 1.1, 0.42, 0.13], [0.36, 1.0, 0.72, 0.12], [t.x - 0.06, t.y - 0.04, t.z - 0.06, 0.1]], 2), 6, 0.3)), o.coat, legRules);
-        add(facet(blob(0.12, 0.11, 0.15, 1, 0)).translate(t.x, t.y, t.z), o.paw);
+      const place = new THREE.Matrix4().compose(V(sx * 0.5, 1.98, 0.76), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, sx * 0.2, -sx * 0.38)), V(1, 1, 1));
+      const outer = new THREE.ConeGeometry(0.25, 0.46, 40, 4);
+      outer.scale(1, 1, 0.62); outer.applyMatrix4(place); outer.computeVertexNormals();
+      fur(outer, () => (sx > 0 ? 1 : 0));
+      const inner = new THREE.ConeGeometry(0.15, 0.3, 32, 2);
+      inner.scale(1, 1, 0.3); inner.translate(0, -0.05, 0.085); inner.applyMatrix4(place); inner.computeVertexNormals();
+      add(inner, M.gato_rosa);
+    }
+
+    // Patas cortas y redondas; camina con la delantera derecha levantada y la trasera derecha atrás
+    const legs = [[-0.42, 0.4, 0.58, 0], [0.42, 0.52, 0.8, -0.75], [-0.45, 0.4, -0.88, 0], [0.45, 0.43, -1.02, 0.35]];
+    for (const [x, y, z, rx] of legs) {
+      const leg = fur(ellipsoid([0.21, 0.42, 0.23], [x, y, z], [rx, 0, 0], v => { if (v.y < -0.6) v.z *= 1.15; }, 40, 28));
+      const down = V(0, -1, 0).applyEuler(new THREE.Euler(rx, 0, 0)), foot = V(x, y, z).addScaledVector(down, 0.42);
+      if (rx < 0) {
+        // Almohadillas rosadas a la vista en la pata levantada
+        const q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), down);
+        const at = (r, off) => { const g = ellipsoid(r, [0, 0, 0], [0, 0, 0], null, 24, 16); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate(...foot.clone().add(V(...off).applyQuaternion(q)).toArray()); add(g, M.gato_rosa); };
+        at([0.09, 0.03, 0.07], [0, 0.0, -0.03]);
+        for (const dx of [-0.085, 0, 0.085]) at([0.035, 0.022, 0.035], [dx, 0.0, dx === 0 ? 0.085 : 0.06]);
       } else {
-        add(facet(limb(smooth([[sx * 0.2, 1.1, 0.42, 0.13], [sx * 0.2, 0.6, 0.55, 0.12], [sx * 0.2, 0.15, 0.62, 0.11]], 2), 6, 0.3)), o.coat, legRules);
-        add(facet(blob(0.15, 0.11, 0.21, 1, 0)).translate(sx * 0.2, 0.1, 0.7), o.paw);
+        // Dos rayitas de los dedos al frente de la pata
+        for (const dx of [-0.06, 0.06]) {
+          const pts = [[x + dx, 0.13], [x + dx, 0.06]].map(([px, py]) => { ray.set(V(px, py, z + 2), V(0, 0, -1)); const h = ray.intersectObject(leg)[0]; return h.point.addScaledVector(h.face.normal, 0.006); });
+          add(new THREE.TubeGeometry(new THREE.LineCurve3(pts[0], pts[1]), 4, 0.01, 6, false), M.gato_linea);
+        }
       }
     }
-    // Cola gruesa apoyada en la mesa, rodeando el costado hasta el frente
-    add(facet(limb(smooth([[0.2, 0.15, -0.78, 0.15], [0.75, 0.12, -0.62, 0.14], [1.02, 0.12, -0.12, 0.13], [0.98, 0.12, 0.38, 0.12], [0.72, 0.12, 0.74, 0.1]], 3), 6, 0.6)), o.coat, o.tail);
-    put(parent, bake(g, world));
-    const h = catHead(o.head);
-    put(headParent, bake(h, world.clone().multiply(M4([0, 2.34, 0.42], [0.1, o.headYaw, o.headRoll || 0], 1.1))));
+
+    // Cola: sale del lomo hacia arriba y la punta se curva hacia adelante; se afina un poco hacia la punta
+    const tail = new THREE.CatmullRomCurve3([V(0, 1.2, -1.15), V(0, 1.5, -1.42), V(0.04, 2.05, -1.55), V(0.03, 2.6, -1.48), V(-0.06, 2.9, -1.27), V(-0.1, 2.97, -1.05)]);
+    const segs = 64, tg = new THREE.TubeGeometry(tail, segs, 1, 20, false), tp = tg.attributes.position, v = V();
+    const rad = t => 0.15 - 0.03 * t;
+    for (let i = 0; i <= segs; i++) {
+      const c = tail.getPointAt(i / segs);
+      for (let j = 0; j <= 20; j++) {
+        const k = i * 21 + j;
+        v.fromBufferAttribute(tp, k).sub(c).multiplyScalar(rad(i / segs)).add(c);
+        tp.setXYZ(k, v.x, v.y, v.z);
+      }
+    }
+    tg.computeVertexNormals();
+    fur(tg);
+    fur(new THREE.SphereGeometry(rad(1), 24, 16).translate(...tail.getPointAt(1).toArray()));
+
+    // Sobre la mesa, junto a la taza, girado hacia la persona
+    const world = new THREE.Matrix4().compose(V(3.85, -2.03, 0.85), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.7, 0)), V(0.92, 0.92, 0.92));
+    meshes.forEach(o => o.geometry.applyMatrix4(world));
   }
-
-  // Blanco y naranja (como en su foto): blanco con silla naranja en el lomo, franja naranja en el costado,
-  // mancha en el hombro, gorro naranja en la cabeza con una franja blanca y la cola naranja anillada.
-  const cal = group('Gato_blanco_naranja');
-  const kh = group('Cabeza', 0, 0, 0, cal);
-  const white = M.gato_blanco;
-  sittingCat(cal, kh, {
-    pos: [3.95, -2.03, 0.72], yaw: -0.45, s: 0.98, headYaw: -0.2,
-    coat: white, bib: white, paw: white, legL: [], legR: [],
-    body: [[M.naranja, c => c.z < -0.3 && c.y > 0.6 && c.y < 1.75], // silla del lomo
-      [M.naranja, c => Math.abs(c.x) > 0.4 && c.y > 0.25 && c.y < 1.35 && c.z > -0.32 && c.z < -0.02], // franja del costado
-      [M.naranja, near([[-0.38, 1.3, 0.25, 0.2]])]], // hombro
-    tail: [[M.naranja_claro, c => band(Math.atan2(c.z + 0.1, c.x - 0.3), 3)], [M.naranja, () => true]],
-    head: { skin: white, white, iris: M.iris_ambar, ear: M.naranja, earIn: M.rosa,
-      rules: [[white, c => (c.z > 0.34 && c.y < -0.02) || c.y < -0.25], // hocico y barbilla
-        [white, c => c.z > 0.15 && c.y < 0.38 && Math.abs(c.x) < 0.05 + Math.max(0, 0.3 - c.y) * 0.4], // franja de la frente
-        [M.naranja, c => c.y > -0.06]] }
-  });
-
-  // Atigrada (carey atigrada, como en su foto): lomo café con rayas oscuras y manchas naranjas,
-  // pecho y patas blancas, la pata que toca el cactus naranja rayada, franja blanca en la cara.
-  const tab = group('Gato_atigrado');
-  const th = group('Cabeza', 0, 0, 0, tab);
-  sittingCat(tab, th, {
-    pos: [-3.1, -2.03, 0.72], yaw: 0.8, s: 0.92, headYaw: -0.55, headRoll: 0.08, reach: [-2.12, -1.0, 0.78],
-    coat: M.tab_medio, bib: white, paw: white,
-    legL: [[M.tab_raya, c => band(c.y + c.z, 8)], [M.naranja_tab, () => true]], legR: [[white, () => true]],
-    body: [[white, c => c.z > 0.28 && Math.abs(c.x) < 0.36 && c.y > 0.5 && c.y < 1.95], // pecho
-      [M.naranja_tab, near([[0.45, 0.6, -0.3, 0.38], [-0.42, 1.15, -0.15, 0.3], [0.15, 1.55, -0.2, 0.25]])],
-      [M.tab_oscuro, c => band(c.y + 0.15 * Math.sin(c.z * 5 + c.x * 3), 3.4)]],
-    tail: [[M.tab_oscuro, c => band(Math.atan2(c.z + 0.1, c.x - 0.3), 3)], [M.naranja_tab, c => c.z < -0.5]],
-    head: { skin: M.tab_claro, white, iris: M.iris_verde, ear: M.tab_medio, earIn: M.rosa,
-      rules: [[white, c => (c.z > 0.34 && c.y < -0.02) || c.y < -0.25],
-        [white, c => c.z > 0.2 && c.y < 0.42 && Math.abs(c.x + 0.02) < 0.035 + Math.max(0, 0.3 - c.y) * 0.45],
-        [M.naranja_tab, c => c.x > 0.12 && c.y > -0.15 && c.y < 0.28 && c.z > 0.05], // naranja alrededor de un ojo
-        [M.tab_oscuro, c => c.y > 0.22 && c.z > -0.15 && band(c.x + 3, 9)], // rayas de la frente
-        [M.tab_oscuro, c => Math.abs(c.x) > 0.45 && c.y > -0.2 && c.y < 0.2 && band(c.y + 3, 12)]] }
-  });
 
   // ---------- Final ----------
   Object.values(M).filter(m => /^(cielo|fijo)_/.test(m.name)).forEach(m => {
     m.emissive = m.color.clone(); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras
   });
   // Rebote de luz: una parte del color no depende del sol, por eso sus sombras son más suaves y cálidas
-  const bounce = { gato_blanco: 0.4, gato_blanco_luz: 0.4, tab_claro_luz: 0.3, hocico: 0.4, rosa_2: 0.4, rosa_3: 0.5, piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1, naranja: 0.36, naranja_tab: 0.3, naranja_claro: 0.36, iris_ambar: 0.3, iris_verde: 0.3, brillo: 0.6, ojera: 0.32, ojera_2: 0.34, rosa: 0.3, nariz: 0.3, tab_claro: 0.3, tab_medio: 0.24, tab_raya: 0.24, tab_oscuro: 0.1,
+  const bounce = { gato_rosa: 0.35, gato_nariz: 0.3, piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1,
     piel: 0.3, piel_brazo: 0.3, hoja: 0.2, nube: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
   for (const [name, k] of Object.entries(bounce)) {
     M[name].emissive = M[name].color.clone().multiplyScalar(k);
@@ -945,7 +911,7 @@ window.buildScene = function (THREE) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material.name;
-    o.castShadow = !/^(cielo|fijo|bigote|repisa)|_atras$/.test(m);
+    o.castShadow = !/^(cielo|fijo|gato_linea|repisa)|_atras$/.test(m);
     o.receiveShadow = !/^(cielo|fijo|piel_brazo|cuero_frente)|_luz$/.test(m);
   });
   root.updateMatrixWorld(true);
@@ -967,7 +933,7 @@ window.buildScene = function (THREE) {
     g.children.forEach(o => o.position.sub(c));
     g.position.add(c);
   };
-  [head, th, kh].forEach(pivot);
+  pivot(head);
   root.children.forEach(pivot);
   root.traverse(o => {
     if (!o.isMesh) return;
