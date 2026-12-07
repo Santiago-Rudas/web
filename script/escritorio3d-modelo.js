@@ -789,7 +789,7 @@ window.buildScene = function (THREE) {
   });
   // Rebote de luz: una parte del color no depende del sol, por eso sus sombras son más suaves y cálidas
   const bounce = { piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1,
-    piel: 0.3, piel_brazo: 0.3, hoja: 0.2, nube: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
+    piel: 0.3, piel_brazo: 0.3, hoja: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
   for (const [name, k] of Object.entries(bounce)) {
     M[name].emissive = M[name].color.clone().multiplyScalar(k * ROOM);
     M[name].color.multiplyScalar(1 - k);
@@ -863,7 +863,7 @@ window.buildScene = function (THREE) {
     puffs.push(o);
   }
   // Luz cálida que entra por la ventana hacia la mesa
-  const sunIn = new THREE.SpotLight(new THREE.Color('#ffb15e'), 2.4, 22, 0.6, 0.9, 1.1);
+  const sunIn = new THREE.SpotLight(new THREE.Color('#ffb15e'), 4.2, 24, 0.65, 0.85, 1);
   sunIn.name = 'Luz_ventana';
   sunIn.position.copy(P(960, 230, WALL + 0.6));
   sunIn.target.position.copy(P(520, 700, 0));
@@ -873,7 +873,7 @@ window.buildScene = function (THREE) {
   lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
   const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
   const face = new THREE.Box3().setFromObject(head).getCenter(V());
-  const screenLight = new THREE.SpotLight(new THREE.Color('#8ab6ff'), 2.6, 7, 0.75, 1, 2);
+  const screenLight = new THREE.SpotLight(new THREE.Color('#8ab6ff'), 4.6, 8, 0.8, 0.9, 1.6);
   screenLight.name = 'Luz_pantalla';
   screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
   screenLight.target.position.copy(face);
@@ -886,8 +886,8 @@ window.buildScene = function (THREE) {
   root.userData.animar = t => {
     // La pantalla parpadea muy poco, como cuando cambia lo que muestra, y su reflejo en los lentes la sigue
     const flicker = 1 + 0.07 * Math.sin(t * 5.3) + 0.04 * Math.sin(t * 13.1);
-    screenLight.intensity = 2.6 * flicker;
-    M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.55 * flicker;
+    screenLight.intensity = 4.6 * flicker;
+    M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.9 * flicker;
     // Hojas colgantes
     rama.rotation.z = 0.035 * Math.sin(t * 1.1);
     rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
