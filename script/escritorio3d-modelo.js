@@ -49,6 +49,9 @@ window.buildScene = function (THREE) {
   mat('armazon', '#2b2829'); mat('lente', '#afa3a3'); mat('lente_2', '#b8aeb0'); mat('lente_3', '#bea9a4');
   mat('laptop', '#ddcfcc'); mat('pantalla', '#25324f'); mat('taza', '#dacfce'); mat('cafe', '#50362a');
   mat('cactus', '#7a9b3f'); mat('cactus_2', '#8fb04b'); mat('espina', '#b7a357'); mat('chispa', '#f5c846');
+  mat('gato_blanco', '#ded4d2'); mat('gato_blanco_luz', '#ddd3d1'); mat('hocico', '#cbc1c3'); mat('naranja', '#dba868'); mat('ojera_2', '#dba765'); mat('rosa', '#df918a'); mat('rosa_2', '#b8726c'); mat('rosa_3', '#80505a'); mat('nariz', '#dc8d84');
+  mat('tab_claro', '#c28f5d'); mat('tab_claro_luz', '#c08d5c'); mat('tab_medio', '#85593f'); mat('tab_oscuro', '#503a30'); mat('tab_raya', '#80573f'); mat('ojera', '#dcb07c');
+  mat('ojo', '#37302f'); mat('bigote', '#f7f2f2');
 
   // ---------- Utilidades de geometría ----------
   function fromTris(tris) {
@@ -99,17 +102,17 @@ window.buildScene = function (THREE) {
     const mid = r => V(r[3] || 0, r[0], r[4] || 0);
     return skin(rings, mid(rows[0]), mid(rows[rows.length - 1]));
   }
-  // Tubo que sigue puntos [x, y, z, radio, radio 2 opcional (sección elíptica)], con puntas redondeadas
+  // Tubo que sigue puntos [x, y, z, radio], con puntas redondeadas
   function limb(pts, n = 7, round = 0.4) {
     const P = pts.map(p => V(p[0], p[1], p[2])), L = P.length;
     const tan = P.map((_, i) => V().subVectors(P[Math.min(i + 1, L - 1)], P[Math.max(i - 1, 0)]).normalize());
     let u = Math.abs(tan[0].y) < 0.8 ? V(0, 1, 0) : V(0, 0, 1);
     const rings = P.map((p, i) => {
       u = u.clone().addScaledVector(tan[i], -u.dot(tan[i])).normalize();
-      const w = V().crossVectors(tan[i], u), r = pts[i][3], r2 = pts[i][4] ?? r;
+      const w = V().crossVectors(tan[i], u), r = pts[i][3];
       return Array.from({ length: n }, (_, k) => {
         const a = k / n * Math.PI * 2;
-        return p.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r2);
+        return p.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r);
       });
     });
     return skin(rings,
@@ -312,7 +315,7 @@ window.buildScene = function (THREE) {
   const zDesk = py => zAt(py, TOP), zFloor = py => zAt(py, FLOOR);
   // Conversión desde los recortes ampliados que se usaron para calcar
   const crop = (ox, oy, k) => list => list.map(([x, y, z = 0]) => [ox + x / k, oy + y / k, z]);
-  const cFace = crop(490, 140, 3.2);
+  const cFace = crop(490, 140, 3.2), cTab = crop(40, 420, 3.2), cCal = crop(860, 345, 3.2);
   const cWall = crop(0, 45, 1500 / 545), cWin = crop(750, 0, 3), cLow = crop(390, 730, 3.2), cLap = crop(430, 420, 1500 / 470);
 
   // ---------- Volúmenes calcados ----------
@@ -525,28 +528,15 @@ window.buildScene = function (THREE) {
     put(W, plate([[801, y0], [1115, y0], [1115, y0 + 16.25], [801, y0 + 16.25]], WALL + 0.03, 0.03), M['cielo_' + k]);
   }
   const cloudSil = [[190, 395], [230, 348], [272, 346], [300, 305], [355, 282], [410, 300], [440, 348], [480, 355], [510, 395], [508, 440], [480, 470], [440, 472], [412, 464], [388, 482], [350, 484], [300, 475], [245, 480], [200, 450]];
-  // Nubes planas, pegadas al cielo: quedan siempre detrás del marco, los travesaños y el sol, aunque se gire la escena.
-  // Cada una va en su propio grupo para poder moverla, a una profundidad un poco distinta para que no se mezclen al cruzarse.
-  const clouds = [];
-  const cloud = (x0, y0, x1, y1, i) => {
-    const f = ([x, y]) => [x0 + (x - 190) / 320 * (x1 - x0), y0 + (y - 282) / 208 * (y1 - y0)];
-    const z = WALL + 0.036 + i * 0.004;
-    const flatCloud = (dy, zz) => {
-      const pts = cWin(cloudSil.map(f)).map(([x, y]) => { const p = P(x, y + dy, zz); return new THREE.Vector2(p.x, p.y); });
-      return new THREE.ShapeGeometry(new THREE.Shape(pts)).translate(0, 0, zz);
-    };
-    const c = group('Nube', 0, 0, 0, W);
-    put(c, flatCloud(0, z), M.nube);
-    put(c, flatCloud(4, z - 0.0015), M.nube_2); // borde inferior gris, como una sombra plana
-    const b = new THREE.Box3().setFromObject(c);
-    clouds.push({ g: c, a: b.min.x, b: b.max.x });
+  const cloudIn = [[238, 400, 0.12], [288, 388, 0.13], [350, 340, 0.15], [415, 385, 0.14], [292, 446, 0.16], [355, 450, 0.17], [414, 440, 0.16], [470, 400, 0.12], [236, 445, 0.12], [478, 440, 0.12]];
+  const cloud = (x0, y0, x1, y1, k = 1, shade = null) => {
+    const f = ([x, y, z = 0]) => [x0 + (x - 190) / 320 * (x1 - x0), y0 + (y - 282) / 208 * (y1 - y0), z * k];
+    const g = relief(cWin(cloudSil.map(f)), cWin(cloudIn.map(f)), WALL + 0.07, [[0.94, -0.03]]);
+    put(W, shade ? paint(g, M.nube, [{ cut: view(cWin(shade)), m: M.nube_2 }]) : g, M.nube);
   };
-  cloud(190, 282, 512, 490, 0); cloud(207, 848, 582, 1083, 1); cloud(708, 765, 1083, 995, 2); cloud(873, 530, 1165, 722, 3); cloud(582, 1018, 775, 1096, 4);
-  // Las nubes solo se ven dentro del marco: se recortan con cuatro planos en el borde interior de la ventana
-  const winL = P(798, 230, WALL + 0.07).x, winR = P(1123, 230, WALL + 0.07).x;
-  const winT = P(960, 27, WALL + 0.07).y, winB = P(960, 437, WALL + 0.07).y;
-  const winClip = [new THREE.Plane(V(1, 0, 0), -winL), new THREE.Plane(V(-1, 0, 0), winR), new THREE.Plane(V(0, -1, 0), winT), new THREE.Plane(V(0, 1, 0), -winB)];
-  M.nube.clippingPlanes = winClip; M.nube_2.clippingPlanes = winClip;
+  cloud(190, 282, 512, 490); cloud(207, 848, 582, 1083, 1, [[528, 925], [549, 950], [548, 1030], [528, 1070], [620, 1070], [620, 925]]);
+  cloud(708, 765, 1083, 995, 1, [[992, 820], [1018, 860], [1032, 905], [1026, 945], [1000, 1000], [1120, 1000], [1120, 810]]);
+  cloud(873, 530, 1165, 722, 0.3, [[948, 720], [950, 575], [975, 553], [1015, 555], [1045, 590], [1048, 720]]); cloud(582, 1018, 775, 1096, 0.4);
   put(W, plate(oval(1039.5, 122.3, 41.5, 41.5, 0, 26), WALL + 0.16, 0.1, 0.02), M.sol);
   [[1038, 67, 90], [1038, 177, 90], [984, 122, 0], [1093, 122, 0], [999, 82, 48], [1077.5, 82, -48], [999, 161.5, -48], [1077.5, 161, 48]].forEach(([x, y, d]) => {
     const a = d * Math.PI / 180, c = Math.cos(a) * 5, q = Math.sin(a) * 5;
@@ -569,26 +559,18 @@ window.buildScene = function (THREE) {
       return V(x + Math.sin(a) * r * u, shelfY + y, pz + Math.cos(a) * r * u);
     })), V(x, shelfY, pz), V(x, shelfY + 0.6, pz)), M.maceta);
   }
-  // Pone una geometría hecha en coordenadas del mundo dentro de un grupo que ya está desplazado
-  const into = (parent, geo, m) => { const w = parent.getWorldPosition(V()); geo.translate(-w.x, -w.y, -w.z); return put(parent, geo, m); };
-  // Rama colgante: se mece desde donde sale de la maceta y cada hoja tiembla un poco
-  const rama = group('Rama', ...P(110, 250, WALL + 0.9).toArray(), plant), hanging = [];
   const leaf = (x, y, rx, ry, rot, z, m = M.hoja) => {
     const a = rot * Math.PI / 180, long = rx >= ry ? a : a + Math.PI / 2, L = Math.max(rx, ry);
     const tip = s => [x + Math.cos(long) * L * 0.5 * s, y + Math.sin(long) * L * 0.5 * s, 0.075];
-    const geo = relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]);
-    if (y < 290) return put(plant, geo, m);
-    const c = P(x, y, z), h = group('Hoja', ...c.clone().sub(rama.position).toArray(), rama);
-    hanging.push(h);
-    into(h, geo, m);
+    put(plant, relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]), m);
   };
   [[54.5, 246, 0.6], [100, 237.6, 0.6], [58, 267, 0.62], [76, 263, 0.75], [113, 263, 0.7], [129, 259, 0.65]]
     .forEach(([x, y, z], i) => leaf(x, y, 15, 12, i * 35 - 40, WALL + z, M.hoja_2));
   [[47.6, 200, 22.5, 14, 18, 0.75], [80.7, 212, 9.5, 10, 0, 0.72], [112.6, 213, 21.5, 14, -5, 0.78], [34.5, 238.7, 23, 15, -15, 0.9], [78, 235, 17, 16, 0, 0.95],
    [142.8, 243.8, 26.5, 15.5, 10, 0.9], [37.8, 283, 20.5, 15, -45, 1.0], [98, 264.5, 14.5, 14.8, 0, 1.0], [160, 291.4, 25, 16, 45, 1.1], [124.6, 301, 18, 22, 8, 1.2],
    [154.4, 334, 15.5, 19, -8, 1.24], [136.3, 371, 16, 19, 0, 1.28], [145.4, 405.8, 18, 16.3, 0, 1.28]].forEach(([x, y, rx, ry, r, z]) => leaf(x, y, rx, ry, r, WALL + z));
-  const stem = (pts, parent = plant) => into(parent, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
-  into(rama, tube([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]].map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
+  const stem = pts => put(plant, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
+  stem([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]]);
   [[47.6, 200, 0.72], [80.7, 212, 0.7], [112.6, 213, 0.75], [36, 239, 0.85], [78, 235, 0.9], [142, 245, 0.86], [39, 282, 0.92], [97, 262, 0.95]]
     .forEach(([x, y, z]) => stem([[80, 283, 0.6], [(80 + x) / 2, Math.min(272, (y + 283) / 2 - 4), (0.6 + z) / 2], [x, y, z]]));
 
@@ -640,7 +622,6 @@ window.buildScene = function (THREE) {
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
-  const LAP_FWD = 0.55; // cuánto se adelantan la laptop y las manos respecto a la ilustración
   put(man, paint(relief(
     cLap([[240, 140], [330, 95], [460, 45], [640, 30], [810, 45], [920, 90], [1030, 145], [1092, 280], [1145, 408], [1030, 447], [1000, 700], [960, 1100], [300, 1100], [262, 700], [232, 445], [95, 402], [180, 250]]),
     cLap([[290, 165, 0.25], [1003, 175, 0.28], [640, 135, 0.42], [500, 230, 0.5], [760, 200, 0.5], [640, 400, 0.6], [1035, 300, 0.25], [230, 310, 0.25], [420, 520, 0.5], [850, 520, 0.5], [640, 800, 0.5], [880, 330, 0.48], [390, 330, 0.48]]),
@@ -650,9 +631,8 @@ window.buildScene = function (THREE) {
   put(man, tube([[628, 452, ZT - 0.15, 36], [629, 430, ZT + 0.02, 37], [629, 395, ZH - 0.35, 37]], 9, 0), M.piel);
   for (const s of [-1, 1]) {
     const X = (r, l) => (s > 0 ? r : l);
-    // Los codos salen un poco hacia afuera y adelante para que los brazos no queden pegados al torso
-    put(man, tube([[X(762, 480), 546, ZT - 0.28, 18], [X(770, 470), 568, ZT - 0.02, 23], [X(778, 454), 604, -1.42, 24], [X(745, 483), 624, -0.85, 18.5], [X(700, 525), 637, -0.75 + LAP_FWD, 13]], 9), M.piel_brazo);
-    const h = P(X(684, 541), 641, -0.6 + LAP_FWD);
+    put(man, tube([[X(760, 482), 546, ZT - 0.28, 18], [X(765, 475), 568, ZT - 0.02, 23], [X(764, 468), 604, -1.66, 25], [X(738, 490), 624, -1.2, 18.5], [X(700, 525), 637, -0.75, 13]], 7), M.piel_brazo);
+    const h = P(X(684, 541), 641, -0.6);
     put(man, blob(0.2, 0.1, 0.2, 1, 0.02), M.piel, [h.x, h.y, h.z], [0.15, -s * 0.4, 0]);
     for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
   }
@@ -661,13 +641,10 @@ window.buildScene = function (THREE) {
   const MX = 390 + 730.5 / 3.2, toe = zFloor(917);
   for (const s of [1, -1]) {
     const q = list => cLow(list).map(([x, y, z]) => [s > 0 ? x : 2 * MX - x, y, z]);
-    // Pierna sentada con volumen: muslo horizontal sobre el asiento, rodilla y canilla que baja hasta la zapatilla
-    const px = (pix, z) => P(s > 0 ? pix : 2 * MX - pix, 840, z).x;
-    const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -1.25), -2.95, -1.25), ankle = V(px(508, -1.75), -4.3, -1.75);
-    const thigh = hip.clone().lerp(knee, 0.5).add(V(0, 0.04, 0)), shin = knee.clone().lerp(ankle, 0.5).add(V(0, 0, 0.04));
-    put(man, limb([[...hip.toArray(), 0.42], [...thigh.toArray(), 0.4], [...knee.clone().add(V(0, 0, -0.08)).toArray(), 0.36]], 9, 0.6), M.pantalon);
-    put(man, blob(0.37, 0.36, 0.38, 1, 0.02), M.pantalon, knee.toArray());
-    put(man, limb([[...knee.toArray(), 0.34], [...shin.toArray(), 0.3], [...ankle.toArray(), 0.29]], 9, 0.2), M.pantalon);
+    const LZ = toe - 0.82;
+    put(man, relief(q([[185, -45], [500, -45], [520, 220], [558, 378], [420, 360], [270, 376], [230, 220]]),
+      q([[300, 60, 0.2], [478, 60, 0.2], [330, 250, 0.22], [510, 250, 0.16], [340, 340, 0.18]]), LZ, [[1, -0.2], [0.82, -0.42]]), M.pantalon);
+    put(man, tube(q([[590, 0], [400, 10]]).map(([x, y], i) => [x, y, i ? LZ - 0.12 : ZT - 0.1, 22]), 8), M.pantalon);
     const upper = relief(q([[183, 532, -0.35], [200, 470, -0.5], [268, 378, -0.8], [300, 356, -0.85], [380, 345, -0.85], [552, 364, -0.85], [571, 482, -0.5], [485, 531, -0.06], [340, 542, 0]]),
       q([[218, 528, -0.18], [300, 470, -0.2], [400, 475, -0.12], [440, 390, -0.55], [320, 385, -0.6], [500, 450, -0.35]]), toe, [[0.99, -0.35], [0.85, -0.6]]);
     put(man, paint(upper, M.zapato, [
@@ -751,7 +728,6 @@ window.buildScene = function (THREE) {
   put(mug, tube([[862, 613, mz, 4.6], [879, 614, mz, 4.6], [886, 624, mz, 4.6], [886, 640, mz, 4.6], [880, 653, mz, 4.6], [862, 657, mz, 4.6]], 6), M.taza);
 
   // ---------- Cactus ----------
-  const CACTUS_X = 4.62; // centro de la maceta en el borde derecho de la mesa (la ilustración lo tenía a la izquierda)
   const cac = group('Cactus');
   const cz = zDesk(680) - 33 * U(0);
   put(cac, turned(392.5, cz, [['mesa', 33], [653, 40], [619, 42.8], [618, 38], [624, 37]], 8, 0.5, 0.2), M.maceta);
@@ -781,21 +757,117 @@ window.buildScene = function (THREE) {
   put(cac, plate(capsule([389, 495], [389, 515], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
   put(cac, plate(capsule([421.5, 509], [410.5, 525], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
 
+  // ---------- Gatos ----------
+  const whisker = (g, conv, a, b, z) => {
+    const [p, q] = conv([a, b]);
+    put(g, tube([[p[0], p[1], z, 0.55], [q[0], q[1], z - 0.05, 0.25]], 4), M.bigote);
+  };
+  // Atigrado
+  const tab = group('Gato_atigrado');
+  const tz = zDesk(674) - 0.2;
+  put(tab, paint(relief(
+    cTab([[52, 690], [70, 600], [95, 535], [175, 432], [275, 375], [385, 366], [480, 380], [620, 420], [655, 560], [682, 700], [655, 812], [430, 800], [180, 810], [100, 800], [70, 745]]),
+    cTab([[115, 568, 0.3], [235, 432, 0.25], [270, 513, 0.5], [350, 655, 0.5], [215, 712, 0.32], [160, 690, 0.35], [437, 640, 0.38], [430, 545, 0.4], [395, 450, 0.26], [500, 455, 0.3], [490, 600, 0.36], [545, 690, 0.36], [590, 560, 0.4], [330, 430, 0.25], [420, 730, 0.2]]),
+    tz, [[0.98, -0.25], [0.86, -0.5], [0.58, -0.64]]), M.tab_claro, [
+    { cut: views(cTab, [[[190, 598], [257, 632], [190, 636]], [[400, 420], [475, 398], [432, 460], [446, 588], [425, 558], [396, 480]],
+      [[490, 450], [540, 498], [524, 580], [516, 692], [490, 690], [484, 560]], [[545, 505], [622, 560], [655, 645], [530, 610], [526, 580]],
+      [[60, 660], [78, 570], [112, 522], [114, 568], [118, 602], [160, 697], [110, 690], [72, 680]]], tz - 0.02), m: M.tab_oscuro },
+    { cut: views(cTab, [[[215, 718], [405, 635], [436, 690], [436, 722], [560, 830], [160, 830], [185, 765]]], tz - 0.02), m: M.gato_blanco },
+    { cut: views(cTab, [[[114, 566], [204, 455], [270, 512], [352, 655], [215, 718], [160, 712], [118, 602]],
+      [[80, 535], [175, 415], [275, 355], [345, 350], [345, 385], [318, 418], [326, 445], [305, 470], [245, 432], [204, 455], [114, 566]],
+      [[382, 355], [500, 365], [500, 452], [484, 470], [490, 690], [526, 732], [436, 692], [440, 650], [446, 588], [396, 480], [330, 470], [326, 445], [380, 426]],
+      [[526, 598], [660, 645], [684, 702], [526, 650]]]), m: M.tab_medio }
+  ]));
+  put(tab, paint(relief(cTab([[52, 690], [85, 666], [215, 714], [180, 765], [184, 812], [100, 800], [70, 765]]), cTab([[120, 735, 0.16], [90, 720, 0.12]]), tz + 0.28, [[0.95, -0.25]]), M.tab_claro, [
+    { cut: views(cTab, [[[60, 745], [105, 748], [102, 820], [50, 820]], [[136, 757], [182, 768], [190, 825], [132, 820]]]), m: M.tab_oscuro },
+    { cut: views(cTab, [[[62, 700], [112, 676], [122, 690], [100, 715], [78, 745], [60, 745]], [[146, 696], [190, 702], [135, 760], [105, 748]]]), m: M.tab_medio }
+  ]));
+  put(tab, relief(cTab([[182, 768], [220, 718], [435, 718], [500, 770], [490, 810], [410, 823], [180, 812]]), cTab([[385, 790, 0.09], [205, 768, 0.05], [425, 748, 0.07]]), tz + 0.38, [[0.95, -0.28]]), M.gato_blanco_luz);
+  put(tab, relief(cTab([[595, 540], [690, 560], [868, 530], [870, 640], [835, 712], [690, 722], [648, 640]]), cTab([[760, 608, 0.18], [700, 675, 0.14], [810, 655, 0.12]]), tz + 0.34, [[0.95, -0.35]]), M.gato_blanco);
+  put(tab, paint(relief(cTab([[524, 650], [600, 640], [662, 645], [682, 705], [645, 762], [630, 812], [555, 806], [540, 760]]), cTab([[600, 700, 0.16], [570, 780, 0.1]]), tz + 0.45, [[0.95, -0.3]]), M.tab_claro_luz, [
+    { cut: views(cTab, [[[562, 660], [642, 664], [662, 645], [684, 704], [618, 711], [655, 690], [596, 681]]]), m: M.tab_medio }
+  ]));
+  put(tab, relief(cTab([[645, 762], [682, 700], [870, 725], [935, 728], [968, 765], [955, 820], [860, 825], [631, 813]]), cTab([[870, 762, 0.09], [700, 745, 0.08], [862, 796, 0.09], [938, 770, 0.05]]), tz + 0.48, [[0.95, -0.28]]), M.gato_blanco_luz);
+  put(tab, relief(cTab([[882, 612], [860, 545], [900, 450], [955, 408], [1030, 368], [1075, 350], [1118, 350], [1147, 378], [1146, 405], [1080, 432], [1030, 472], [955, 575]]), cTab([[1060, 396, 0.12], [958, 480, 0.13], [1105, 380, 0.14], [910, 540, 0.12]]), tz + 0.4, [[0.95, -0.24]]), M.gato_blanco);
+  const th = group('Cabeza', 0, 0, 0, tab), thz = tz + 0.62;
+  const tSil = [[485, 345], [500, 455], [540, 500], [600, 547], [640, 563], [730, 572], [800, 560], [866, 532], [894, 484], [920, 440], [950, 380], [958, 320], [935, 270], [890, 215], [850, 195], [775, 183], [710, 167], [640, 185], [580, 213], [530, 260], [492, 305]];
+  const tabZ = dome(tSil, 0.48, 2.8, [[845, 455, 85, 0.12]]);
+  const tHead = headRelief(cTab, tSil,
+    [[625, 262, 0.42], [600, 356, 0.5], [690, 255, 0.56], [750, 250, 0.62], [770, 338, 0.74], [655, 400, 0.6], [655, 480, 0.5], [715, 407, 0.68], [715, 480, 0.64], [795, 425, 0.82], [840, 432, 0.96], [866, 462, 0.88], [858, 385, 0.82], [850, 300, 0.66], [915, 300, 0.42], [545, 480, 0.15], [610, 420, 0.48], [820, 490, 0.82], [610, 520, 0.24], [740, 525, 0.55], [890, 335, 0.62], [925, 372, 0.4]],
+    thz, [[0.98, -0.22], [0.84, -0.46], [0.52, -0.6]], tabZ, 36);
+  put(th, paint(tHead, M.tab_claro, [
+    { cut: view(cTab([[835, 430], [862, 416], [885, 413], [888, 428], [870, 461], [838, 445]]), thz), m: M.nariz, toward: 0.05 },
+    { cut: views(cTab, [oval(715, 407, 50, 47), oval(890, 330, 32, 48)], thz), m: M.ojo, toward: 0.035 },
+    { cut: views(cTab, [[[750, 248], [835, 300], [846, 352], [858, 376], [905, 386], [975, 366], [975, 600], [560, 600], [590, 543], [655, 512], [738, 466], [790, 440], [795, 420], [768, 342]]], thz - 0.25), m: M.gato_blanco },
+    { cut: views(cTab, [oval(715, 407, 70, 63), oval(890, 330, 46, 62)], thz), m: M.ojera },
+    { cut: views(cTab, [[[575, 218], [606, 199], [680, 232], [735, 265], [760, 302], [722, 282], [665, 245]], [[686, 178], [706, 160], [790, 215], [860, 280], [846, 294], [780, 232]],
+      [[635, 189], [655, 178], [748, 240], [738, 258]], [[690, 253], [716, 275], [741, 344], [722, 336], [708, 290]],
+      [[600, 416], [665, 401], [665, 414], [614, 440], [602, 472], [538, 494], [546, 478], [592, 462]], [[905, 290], [945, 268], [940, 292], [915, 302]]], thz - 0.2), m: M.tab_raya }
+  ]));
+  const ear = (g, conv, sil, inn, pink, z, base, extra = [], tone = M.rosa) => put(g, paint(relief(conv(sil), conv(inn), z, [[0.92, -0.14], [0.68, -0.28], [0.34, -0.38]]), base, [...extra, { cut: view(conv(pink), z - 0.12), m: tone }]));
+  ear(th, cTab, [[450, 217], [462, 198], [530, 198], [592, 214], [628, 262], [600, 330], [528, 400], [482, 348], [462, 262]], [[558, 297, -0.1], [492, 207, 0.04], [528, 385, 0.05], [612, 262, 0.05]],
+    [[457, 220], [488, 205], [620, 262], [560, 297], [527, 391], [482, 332]], thz + 0.22, M.tab_claro,
+    [{ cut: view(cTab([[490, 205], [620, 262], [560, 297]]), thz + 0.1), m: M.rosa_2 }]);
+  ear(th, cTab, [[705, 172], [760, 110], [805, 45], [828, 23], [852, 55], [880, 160], [890, 225], [775, 205]], [[796, 100, 0.08], [782, 180, 0.08], [835, 150, 0]],
+    [[828, 32], [848, 62], [872, 150], [882, 208], [778, 186], [796, 100]], thz + 0.2, M.tab_claro,
+    [{ cut: view(cTab([[690, 180], [824, 15], [826, 28], [796, 100], [776, 188], [775, 215], [690, 215]])), m: M.tab_medio }]);
+  [[[815, 470], [745, 480]], [[818, 476], [695, 552]], [[822, 482], [722, 562]], [[908, 436], [1012, 356]], [[908, 441], [995, 438]], [[904, 452], [978, 462]]]
+    .forEach(([a, b]) => whisker(th, cTab, a, b, thz + 0.64));
+
+  // Blanco y naranja
+  const cal = group('Gato_blanco_naranja');
+  const kz = zDesk(674) - 0.35;
+  put(cal, paint(relief(
+    cCal([[135, 400], [430, 400], [455, 518], [520, 578], [560, 650], [605, 715], [636, 800], [640, 910], [615, 985], [520, 1020], [390, 1040], [180, 1035], [150, 960], [105, 832], [130, 800], [118, 730], [90, 625], [102, 570]]),
+    cCal([[232, 558, 0.42], [150, 640, 0.26], [342, 510, 0.38], [340, 640, 0.56], [242, 670, 0.5], [262, 770, 0.38], [385, 762, 0.48], [432, 655, 0.4], [458, 728, 0.38], [545, 822, 0.34], [515, 930, 0.36], [425, 912, 0.3], [225, 850, 0.14], [295, 900, 0.1], [505, 640, 0.22]]),
+    kz, [[0.98, -0.2], [0.88, -0.42], [0.6, -0.54]]), M.gato_blanco, [
+    { cut: views(cCal, [[[455, 515], [516, 568], [523, 650], [495, 716], [462, 723], [433, 662], [435, 620]], [[560, 652], [607, 703], [634, 780], [632, 805], [600, 819], [540, 762], [538, 738]], [[80, 560], [100, 572], [118, 650], [118, 742], [75, 650]]]), m: M.naranja }
+  ]));
+  const part = (sil, inn, z, back = [[0.94, -0.24]]) => relief(cCal(sil), cCal(inn), z, back);
+  put(cal, part([[105, 832], [135, 808], [172, 880], [178, 975], [150, 962]], [[145, 890, 0.05]], kz + 0.42), M.gato_blanco);
+  put(cal, part([[160, 826], [225, 808], [258, 880], [264, 1002], [178, 1000], [170, 900]], [[236, 895, 0.07], [205, 960, 0.06]], kz + 0.58), M.gato_blanco_luz);
+  put(cal, part([[318, 772], [385, 760], [432, 770], [410, 900], [382, 1008], [296, 1008], [305, 880]], [[382, 800, 0.08], [366, 960, 0.08]], kz + 0.6), M.gato_blanco_luz);
+  put(cal, part([[118, 1000], [135, 965], [175, 958], [185, 990], [155, 1038], [125, 1036]], [[150, 990, 0.05]], kz + 0.45), M.gato_blanco);
+  put(cal, part([[150, 1030], [180, 988], [240, 985], [266, 1020], [250, 1062], [160, 1063]], [[195, 1015, 0.1], [235, 1015, 0.09]], kz + 0.68), M.gato_blanco_luz);
+  put(cal, part([[273, 1035], [310, 992], [372, 1000], [390, 1030], [375, 1070], [280, 1068]], [[318, 1020, 0.1], [355, 1022, 0.09]], kz + 0.7), M.gato_blanco_luz);
+  put(cal, part([[632, 905], [655, 935], [680, 990], [655, 1005], [612, 960]], [[645, 960, 0.06]], kz - 0.1), M.gato_blanco);
+  put(cal, paint(part([[385, 990], [455, 967], [540, 972], [560, 965], [650, 968], [663, 990], [660, 1045], [610, 1055], [540, 1062], [490, 1065], [430, 1050], [385, 1046]], [[460, 1010, 0.14], [550, 1010, 0.16], [630, 1008, 0.12]], kz + 0.5), M.gato_blanco_luz, [
+    { cut: views(cCal, [[[538, 950], [690, 950], [690, 1080], [534, 1080], [552, 1012]]]), m: M.naranja }
+  ]));
+  const kh = group('Cabeza', 0, 0, 0, cal), khz = kz + 0.5;
+  const kSil = [[75, 212], [105, 190], [185, 132], [280, 115], [365, 130], [440, 190], [488, 245], [493, 345], [485, 385], [440, 440], [380, 480], [320, 495], [250, 492], [180, 470], [110, 425], [70, 380], [55, 320], [65, 260]];
+  const calZ = dome(kSil, 0.48, 2.8, [[232, 385, 75, 0.12]]);
+  const kHead = headRelief(cCal, kSil,
+    [[186, 205, 0.46], [265, 160, 0.42], [190, 247, 0.62], [292, 258, 0.68], [240, 275, 0.78], [196, 352, 0.86], [246, 358, 0.94], [218, 396, 0.92], [412, 245, 0.46], [385, 180, 0.28], [440, 330, 0.42], [375, 348, 0.62], [310, 432, 0.6], [282, 388, 0.76], [232, 425, 0.72], [430, 405, 0.28], [152, 292, 0.6], [336, 306, 0.68], [100, 250, 0.32], [105, 330, 0.36], [150, 432, 0.34], [360, 458, 0.26]],
+    khz, [[0.98, -0.22], [0.84, -0.48], [0.52, -0.62]], calZ, 36);
+  put(kh, paint(kHead, M.gato_blanco, [
+    { cut: view(cCal([[187, 358], [215, 352], [245, 353], [249, 369], [219, 396]]), khz), m: M.nariz, toward: 0.05 },
+    { cut: views(cCal, [oval(152, 290, 33, 36), oval(336, 306, 41, 36)], khz), m: M.ojo, toward: 0.035 },
+    { cut: view(cCal([[219, 396], [249, 369], [284, 388], [306, 430], [268, 432], [224, 415]]), khz), m: M.hocico },
+    { cut: views(cCal, [oval(152, 290, 41, 43), oval(336, 306, 48, 43)], khz), m: M.ojera_2 },
+    { cut: views(cCal, [[[30, 333], [85, 326], [104, 318], [125, 328], [186, 322], [190, 247], [265, 160], [285, 90], [30, 90]], [[265, 160], [285, 90], [540, 90], [540, 345], [490, 348], [447, 373], [410, 363], [375, 345], [300, 330], [294, 258]]]), m: M.naranja }
+  ]));
+  ear(kh, cCal, [[72, 222], [68, 110], [78, 40], [100, 36], [140, 52], [215, 122], [190, 165], [105, 225]], [[94, 130, -0.04], [172, 136, 0.06], [104, 200, 0.06]],
+    [[78, 46], [92, 42], [184, 135], [104, 211], [80, 206]], khz + 0.12, M.naranja,
+    [{ cut: view(cCal([[78, 110], [80, 206], [104, 211], [92, 165]]), khz), m: M.rosa }], M.rosa_3);
+  ear(kh, cCal, [[365, 131], [410, 90], [490, 65], [515, 76], [516, 150], [496, 262], [465, 270], [400, 200]], [[440, 178, -0.06], [405, 112, 0.05], [474, 245, 0.06], [500, 90, 0.04]],
+    [[370, 142], [412, 98], [500, 70], [511, 90], [491, 238], [472, 256], [436, 182], [386, 166]], khz + 0.12, M.naranja, [], M.rosa_2);
+  [[[165, 372], [62, 345]], [[165, 380], [78, 362]], [[160, 386], [50, 415]], [[282, 390], [325, 394]], [[282, 398], [322, 405]], [[284, 404], [318, 420]]]
+    .forEach(([a, b]) => whisker(kh, cCal, a, b, khz + 0.64));
+
   // ---------- Final ----------
-  // Cuarto en penumbra: los colores fijos y el rebote de luz bajan igual que las luces de la escena (ver escritorio3d.js)
-  const ROOM = 0.62;
-  Object.values(M).filter(m => /^(cielo_|fijo_|nube)/.test(m.name)).forEach(m => {
-    m.emissive = m.color.clone().multiplyScalar(/^fijo/.test(m.name) ? ROOM : 1); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras (el cielo y las nubes de afuera quedan claros)
+  Object.values(M).filter(m => /^(cielo|fijo)_/.test(m.name)).forEach(m => {
+    m.emissive = m.color.clone(); m.color = new THREE.Color(0); // color fijo: no recibe luz ni sombras
   });
   // Rebote de luz: una parte del color no depende del sol, por eso sus sombras son más suaves y cálidas
-  const bounce = { piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1,
-    piel: 0.3, piel_brazo: 0.3, hoja: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
+  const bounce = { gato_blanco: 0.4, gato_blanco_luz: 0.4, tab_claro_luz: 0.3, hocico: 0.4, rosa_2: 0.4, rosa_3: 0.5, piel_atras: 0.3, mesa_3: 0.16, suela: 0.1, cordon: 0.1, naranja: 0.36, ojera: 0.32, ojera_2: 0.34, rosa: 0.3, nariz: 0.3, tab_claro: 0.3, tab_medio: 0.24, tab_raya: 0.24, tab_oscuro: 0.1,
+    piel: 0.3, piel_brazo: 0.3, hoja: 0.2, nube: 0.2, maceta: 0.26, cactus: 0.14, cactus_2: 0.14, taza: 0.08, laptop: 0.08, ventana: 0.1, marco_1: 0.1, marco_2: 0.1, marco_3: 0.1 };
   for (const [name, k] of Object.entries(bounce)) {
-    M[name].emissive = M[name].color.clone().multiplyScalar(k * ROOM);
+    M[name].emissive = M[name].color.clone().multiplyScalar(k);
     M[name].color.multiplyScalar(1 - k);
   }
   // Acerca la orientación de cada cara al frente para que el contraste entre caras sea como en la imagen
-  const ease = { Persona: 0.8, Ventana: 0.5, Planta: 0.5 };
+  const ease = { Persona: 0.8, Gato_atigrado: 1.5, Gato_blanco_naranja: 1.5, Ventana: 0.5, Planta: 0.5 };
   for (const g of root.children) {
     const k = ease[g.name];
     if (k) g.traverse(o => {
@@ -810,21 +882,17 @@ window.buildScene = function (THREE) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material.name;
-    o.castShadow = !/^(cielo|fijo|repisa)|_atras$/.test(m);
+    o.castShadow = !/^(cielo|fijo|bigote|repisa)|_atras$/.test(m);
     o.receiveShadow = !/^(cielo|fijo|piel_brazo|cuero_frente)|_luz$/.test(m);
   });
   root.updateMatrixWorld(true);
   const closer = new THREE.Matrix4().makeTranslation(CAM.x, CAM.y, CAM.z)
     .multiply(new THREE.Matrix4().makeScale(NEAR, NEAR, NEAR))
     .multiply(new THREE.Matrix4().makeTranslation(-CAM.x, -CAM.y, -CAM.z));
-  // La laptop va más adelante que en la ilustración para que quede entera sobre la mesa
-  const forward = new THREE.Matrix4().makeTranslation(0, 0, LAP_FWD).multiply(closer);
-  // El cactus pasa al otro lado de la mesa, en el borde derecho
-  const toEdge = new THREE.Matrix4().makeTranslation(CACTUS_X - P(393.6, 600, cz).x * NEAR, 0, 0).multiply(closer);
-  for (const g of [desk, lap, mug, cac]) {
+  for (const g of [desk, lap, mug, cac, tab, cal]) {
     const meshes = [], others = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); else others.push(o); });
-    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : g === cac ? toEdge : closer).clone().multiply(o.matrixWorld)));
+    meshes.forEach(o => o.geometry.applyMatrix4(closer.clone().multiply(o.matrixWorld)));
     [...meshes, ...others].forEach(o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); });
   }
   // Punto de giro de cada objeto: centro de su base
@@ -834,7 +902,7 @@ window.buildScene = function (THREE) {
     g.children.forEach(o => o.position.sub(c));
     g.position.add(c);
   };
-  pivot(head);
+  [head, th, kh].forEach(pivot);
   root.children.forEach(pivot);
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -842,106 +910,5 @@ window.buildScene = function (THREE) {
     while (!g.name) g = g.parent;
     o.name = g.name + '_' + o.material.name;
   });
-
-  // ---------- Animación de ambiente ----------
-  root.traverse(o => { if (o.isMesh && /^nube/.test(o.material.name)) o.castShadow = false; }); // las nubes se mueven: sin sombra
-  // Vapor del café: bolitas suaves que suben, crecen y se desvanecen
-  root.updateMatrixWorld(true);
-  let coffee = null;
-  mug.traverse(o => { if (o.isMesh && o.material === M.cafe) coffee = o; });
-  const top = new THREE.Box3().setFromObject(coffee).getCenter(V());
-  const steam = new THREE.Group();
-  steam.name = 'Vapor';
-  root.add(steam);
-  const puffGeo = blob(1, 1, 1, 1, 0.06), puffs = [];
-  for (let i = 0; i < 7; i++) {
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x6b6b6b, roughness: 1, transparent: true, opacity: 0, depthWrite: false });
-    m.name = 'vapor';
-    const o = new THREE.Mesh(puffGeo, m);
-    o.name = 'Vapor_' + i;
-    steam.add(o);
-    puffs.push(o);
-  }
-  // Luz cálida que entra por la ventana hacia la mesa
-  const sunIn = new THREE.SpotLight(new THREE.Color('#ffb15e'), 4.2, 24, 0.65, 0.85, 1);
-  sunIn.name = 'Luz_ventana';
-  sunIn.position.copy(P(960, 230, WALL + 0.6));
-  sunIn.target.position.copy(P(520, 700, 0));
-  root.add(sunIn, sunIn.target);
-  // Luz fría de la pantalla de la laptop: ilumina la cara del programador y se refleja en los lentes
-  let screen = null;
-  lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
-  const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
-  const face = new THREE.Box3().setFromObject(head).getCenter(V());
-  const screenLight = new THREE.SpotLight(new THREE.Color('#8ab6ff'), 4.6, 8, 0.8, 0.9, 1.6);
-  screenLight.name = 'Luz_pantalla';
-  screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
-  screenLight.target.position.copy(face);
-  root.add(screenLight, screenLight.target);
-  M.pantalla.emissive = new THREE.Color('#2c4f95'); // la pantalla está encendida
-  for (const name of ['lente', 'lente_2', 'lente_3']) { M[name].roughness = 0.2; M[name].metalness = 0.25; }
-  M.lente_2.emissive = new THREE.Color('#5f86d6'); M.lente_3.emissive = new THREE.Color('#5f86d6'); // brillo de la pantalla en los lentes
-  M.lente.emissive = new THREE.Color('#1d2c4d');
-  // Sol como caja de luz: colores llenos iluminados por dentro, con un halo suave alrededor y sus rayos giran despacio
-  M.sol.color = new THREE.Color(0); M.sol.emissive = new THREE.Color('#f2c230');
-  M.sol_2.color = new THREE.Color(0); M.sol_2.emissive = new THREE.Color('#d99a22');
-  const sunC = P(1039.5, 122.3, WALL + 0.12), sunR = P(1081, 122.3, WALL + 0.12).x - sunC.x;
-  const rays = new THREE.Group();
-  rays.name = 'Rayos';
-  const sunL = sunC.clone().sub(W.position); // centro del sol dentro del grupo de la ventana (ya pivotado)
-  rays.position.copy(sunL);
-  W.children.filter(o => o.isMesh && (o.material === M.sol || o.material === M.sol_2)).forEach(o => {
-    o.geometry.computeBoundingSphere();
-    if (o.geometry.boundingSphere.center.clone().add(o.position).distanceTo(sunL) < sunR * 0.5) return; // el disco no gira
-    o.geometry.translate(o.position.x - sunL.x, o.position.y - sunL.y, o.position.z - sunL.z);
-    o.position.set(0, 0, 0); W.remove(o); rays.add(o);
-  });
-  W.add(rays);
-  const haloTex = (() => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(255,220,120,0.5)'); gr.addColorStop(0.45, 'rgba(255,210,100,0.3)');
-    gr.addColorStop(0.7, 'rgba(255,200,90,0.08)'); gr.addColorStop(1, 'rgba(255,190,80,0)');
-    cx.fillStyle = gr; cx.fillRect(0, 0, 256, 256);
-    const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; return tx;
-  })();
-  const haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: winClip, toneMapped: false });
-  haloMat.name = 'halo_sol';
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
-  halo.name = 'Halo_sol';
-  halo.position.copy(sunL).setZ(WALL + 0.058 - W.position.z); // detrás del sol y de los rayos, delante de las nubes
-  halo.scale.setScalar(sunR * 4.2);
-  halo.castShadow = halo.receiveShadow = false;
-  W.add(halo);
-  const clouds0 = clouds.map(c => c.g.position.x);
-  root.userData.animar = t => {
-    // La pantalla parpadea muy poco, como cuando cambia lo que muestra, y su reflejo en los lentes la sigue
-    const flicker = 1 + 0.07 * Math.sin(t * 5.3) + 0.04 * Math.sin(t * 13.1);
-    screenLight.intensity = 4.6 * flicker;
-    M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.9 * flicker;
-    // El sol late suave y sus rayos giran despacio
-    const pulse = 1 + 0.04 * Math.sin(t * 1.6);
-    halo.scale.setScalar(sunR * 4.2 * pulse);
-    haloMat.opacity = 0.6 + 0.08 * Math.sin(t * 1.6);
-    rays.rotation.z = -t * 0.15;
-    // Hojas colgantes
-    rama.rotation.z = 0.035 * Math.sin(t * 1.1);
-    rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
-    hanging.forEach((h, i) => { h.rotation.z = 0.09 * Math.sin(t * 1.9 + i * 1.7); h.rotation.x = 0.07 * Math.sin(t * 1.5 + i); });
-    // Nubes: cruzan la ventana de izquierda a derecha y vuelven a entrar por la izquierda
-    clouds.forEach((c, i) => {
-      const lo = winL - c.b, span = winR - c.a - lo;
-      c.g.position.x = clouds0[i] + ((((0.1 * t - lo) % span) + span) % span) + lo;
-    });
-    // Vapor
-    puffs.forEach((o, i) => {
-      const p = (t * 0.2 + i / puffs.length) % 1;
-      o.position.set(top.x + Math.sin(p * 5 + i * 2.1) * 0.15 * p + (i % 2 ? 0.1 : -0.1) * (1 - p), top.y + 0.04 + p * 1.2, top.z + Math.cos(p * 4 + i) * 0.08);
-      o.scale.setScalar(0.06 + 0.17 * p);
-      o.rotation.set(p * 2 + i, p * 3, 0);
-      o.material.opacity = 0.5 * Math.sin(Math.PI * p) * (1 - 0.4 * p);
-    });
-  };
-  root.userData.animar(0);
   return root;
 };
