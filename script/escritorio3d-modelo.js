@@ -49,10 +49,10 @@ window.buildScene = function (THREE) {
   mat('armazon', '#2b2829'); mat('lente', '#afa3a3'); mat('lente_2', '#b8aeb0'); mat('lente_3', '#bea9a4');
   mat('laptop', '#ddcfcc'); mat('pantalla', '#25324f'); mat('taza', '#dacfce'); mat('cafe', '#50362a');
   mat('cactus', '#7a9b3f'); mat('cactus_2', '#8fb04b'); mat('espina', '#b7a357'); mat('chispa', '#f5c846');
-  mat('gato_blanco', '#ded4d2'); mat('gato_blanco_luz', '#ddd3d1'); mat('hocico', '#cbc1c3'); mat('naranja', '#dba868'); mat('ojera_2', '#dba765'); mat('rosa', '#df918a'); mat('rosa_2', '#b8726c'); mat('rosa_3', '#80505a'); mat('nariz', '#dc8d84');
-  mat('tab_claro', '#c28f5d'); mat('tab_claro_luz', '#c08d5c'); mat('tab_medio', '#85593f'); mat('tab_oscuro', '#503a30'); mat('tab_raya', '#80573f'); mat('ojera', '#dcb07c');
+  mat('gato_blanco', '#ded4d2'); mat('gato_blanco_luz', '#ddd3d1'); mat('hocico', '#cbc1c3'); mat('naranja', '#d9964e'); mat('ojera_2', '#dba765'); mat('rosa', '#df918a'); mat('rosa_2', '#b8726c'); mat('rosa_3', '#80505a'); mat('nariz', '#dc8d84');
+  mat('tab_claro', '#b88a5e'); mat('tab_claro_luz', '#c08d5c'); mat('tab_medio', '#7b5b42'); mat('tab_oscuro', '#3e2f27'); mat('tab_raya', '#80573f'); mat('ojera', '#dcb07c');
   mat('ojo', '#37302f'); mat('bigote', '#f7f2f2'); mat('brillo', '#fbf8f4');
-  mat('iris_ambar', '#d39a32'); mat('iris_verde', '#bcb54a'); mat('naranja_tab', '#cf8a4a'); mat('naranja_claro', '#e9c48f');
+  mat('iris_ambar', '#d39a32'); mat('iris_verde', '#bcb54a'); mat('naranja_tab', '#c8813f'); mat('naranja_claro', '#e9c48f');
 
   // ---------- Utilidades de geometría ----------
   function fromTris(tris) {
@@ -804,49 +804,63 @@ window.buildScene = function (THREE) {
     const [A, B, C] = [a, b, c].map(p => p.clone().sub(n));
     return fromTris(outward([[a, b, c], [A, C, B], [a, A, B], [a, B, b], [b, B, C], [b, C, c], [c, C, A], [c, A, a]]));
   }
-  // Oreja: pirámide con el frente plano; el interior rosado va encima del frente
+  // Estilo "papercraft": pocas caras y vértices movidos al azar para que las facetas sean irregulares
+  const facet = (geo, k = 0.02) => jitter(geo, k);
+  // Cuerpo hecho con anillos a lo largo de Z: filas [z, rx, ry, cx, cy]
+  function loftZ(rows, n) {
+    const rings = rows.map(([z, rx, ry, cx = 0, cy = 0]) => Array.from({ length: n }, (_, i) => {
+      const a = i / n * Math.PI * 2;
+      return V(cx + rx * Math.cos(a), cy + ry * Math.sin(a), z);
+    }));
+    const end = r => V(r[3] || 0, r[4] || 0, r[0]);
+    return skin(rings, end(rows[0]), end(rows[rows.length - 1]));
+  }
+  // Oreja: pirámide alta con el frente plano; el interior rosado va encima del frente
   function catEar(outer, inner) {
-    const BL = V(-0.3, 0, 0), BR = V(0.3, 0, 0), T = V(0, 0.64, -0.08), BB = V(0, 0.02, -0.3), BM = V(0, 0.3, -0.2);
+    const BL = V(-0.34, 0, 0), BR = V(0.34, 0, 0), T = V(0.02, 0.78, -0.1), BB = V(0, 0.02, -0.28), BM = V(0, 0.36, -0.2);
     const g = new THREE.Group();
     g.add(new THREE.Mesh(fromTris(outward([[BL, BR, T], [BL, T, BM], [BL, BM, BB], [BR, BB, BM], [BR, BM, T], [BL, BB, BR]])), outer));
-    const k = 0.66, mid = V().add(BL).add(BR).add(T).multiplyScalar(1 / 3).add(V(0, -0.04, 0));
+    const k = 0.64, mid = V().add(BL).add(BR).add(T).multiplyScalar(1 / 3).add(V(0, -0.05, 0));
     const n = V().subVectors(BR, BL).cross(V().subVectors(T, BL)).normalize();
     const [a, b, c] = [BL, BR, T].map(p => mid.clone().lerp(p, k).addScaledVector(n, 0.018));
     g.add(new THREE.Mesh(triPlate(a, b, c, 0.02), inner));
     return g;
   }
-  // Cabeza en coordenadas propias (cara hacia +Z, radio ~1) y luego se coloca con pos, rot y s
+  // Cabeza en coordenadas propias (cara hacia +Z, ancho ~2) y luego se coloca con pos, rot y s.
+  // Cráneo ancho que se angosta en un hocico corto y puntiagudo, como un gato low poly.
   function catHead(parent, o) {
-    const skull = cLoft([[-0.78, 0.36, 0.3, 0, 0.06], [-0.6, 0.8, 0.62, 0, 0.1], [-0.3, 1.02, 0.8, 0, 0.06], [0.05, 1.0, 0.84, 0, 0],
-      [0.4, 0.86, 0.76, 0, -0.04], [0.68, 0.56, 0.54, 0, -0.06], [0.84, 0.14, 0.16, 0, -0.06]], 20);
+    const skull = facet(loftZ(smooth([[-0.85, 0.3, 0.3, 0, 0.05], [-0.65, 0.76, 0.72, 0, 0.05], [-0.3, 0.98, 0.86, 0, 0.02], [0.05, 1.0, 0.84, 0, -0.03],
+      [0.35, 0.88, 0.7, 0, -0.1], [0.55, 0.62, 0.5, 0, -0.2], [0.75, 0.42, 0.34, 0, -0.3], [0.9, 0.26, 0.22, 0, -0.33], [0.97, 0.07, 0.07, 0, -0.33]], 2), 14), 0.025);
     const probe = new THREE.Mesh(skull, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
     const onSkull = d => { ray.set(V(0, 0, 0), d.normalize()); const h = ray.intersectObject(probe)[0]; return [h.point, h.face.normal.clone()]; };
     const g = new THREE.Group();
     g.add(tint(skull, o.skin, o.rules));
     const add = (geo, m) => g.add(new THREE.Mesh(geo, m));
     for (const sx of [-1, 1]) {
-      // Ojos: borde oscuro, iris de color, pupila vertical y un brillo, apoyados en la superficie de la cara
-      const [p, n] = onSkull(V(sx * 0.42, 0.08, 0.82));
-      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n);
+      // Ojos almendrados en la pendiente entre la frente y el hocico: iris de color, pupila vertical y un brillo
+      const [p, n] = onSkull(V(sx * 0.4, 0.14, 0.62));
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -sx * 0.35)); // inclinados hacia la nariz
       const disc = (geo, m, back, dx = 0, dy = 0) => add(geo.applyMatrix4(new THREE.Matrix4().compose(
         p.clone().addScaledVector(n, -back).add(V(dx, dy, 0).applyQuaternion(q)), q, V(1, 1, 1))), m);
-      disc(cBlob(0.215, 0.245, 0.06, 0.004), M.ojo, 0.03);
-      disc(cBlob(0.185, 0.215, 0.07, 0.004), o.iris, 0.024);
-      disc(cBlob(0.07, 0.16, 0.07, 0.003), M.ojo, 0.014);
-      disc(cBlob(0.04, 0.045, 0.03, 0.002), M.brillo, -0.03, sx * 0.03 - 0.06, 0.08);
-      add(cBlob(0.2, 0.15, 0.17).translate(sx * 0.14, -0.4, 0.72), o.white); // mejillas del hocico
-      g.add(bake(catEar(o.ear, o.earIn), M4([sx * 0.5, 0.55, -0.02], [-0.1, sx * 0.3, -sx * 0.32])));
-      for (const dy of [0.12, 0, -0.12]) add(limb([[sx * 0.32, -0.38 + dy * 0.3, 0.8, 0.012], [sx * 0.98, -0.38 + dy, 0.72, 0.006]], 3, 0), M.bigote);
+      disc(blob(0.2, 0.15, 0.05, 1, 0), M.ojo, 0.024);
+      disc(blob(0.17, 0.125, 0.06, 1, 0), o.iris, 0.02);
+      disc(blob(0.055, 0.12, 0.06, 1, 0), M.ojo, 0.012);
+      disc(blob(0.03, 0.03, 0.025, 1, 0), M.brillo, -0.025, -0.05, 0.05);
+      g.add(bake(catEar(o.ear, o.earIn), M4([sx * 0.5, 0.6, -0.18], [-0.05, sx * 0.35, -sx * 0.28])));
+      for (const dy of [0.1, 0, -0.1]) add(limb([[sx * 0.22, -0.3 + dy * 0.3, 0.8, 0.012], [sx * 1.0, -0.3 + dy, 0.62, 0.006]], 3, 0), M.bigote);
     }
-    add(cBlob(0.2, 0.12, 0.15).translate(0, -0.6, 0.62), o.white); // barbilla
-    add(cBlob(0.1, 0.065, 0.06, 0.004).translate(0, -0.22, 0.84), M.nariz);
+    add(facet(blob(0.3, 0.16, 0.28, 1, 0), 0.015).translate(0, -0.5, 0.45), o.white); // barbilla
+    add(blob(0.09, 0.055, 0.05, 1, 0).translate(0, -0.15, 0.92), M.nariz);
     put(parent, bake(g, M4(o.pos, o.rot, o.s)));
   }
+  const fLimb = (pts, n = 8, round = 0.5, k = 0.012) => facet(limb(smooth(pts, 2), n, round), k);
+  const fBlob = (sx, sy, sz, k = 0.03) => blob(sx, sy, sz, 1, k);
 
-  // Atigrado (carey atigrada): echada, con la pata derecha levantada tocando el cactus.
+  // Atigrado (carey atigrada, como en su foto): echada, con la pata derecha levantada tocando el cactus.
   // Lomo café atigrado con manchas naranjas, pecho, panza y patas blancas, una pata delantera naranja rayada.
   const tab = group('Gato_atigrado');
-  const tabWhite = near([[-3.0, -1.55, 0.98, 0.44], [-2.85, -1.15, 0.92, 0.32]]);
+  const tabWhite = near([[-3.0, -1.55, 0.98, 0.44], [-2.85, -1.15, 0.95, 0.32]]);
   const tabRules = [
     [M.gato_blanco, c => tabWhite(c) || (c.y < -1.8 && c.z > 0.62)], // pecho y panza
     [M.naranja_tab, near([[-3.75, -0.95, 0.75, 0.36], [-4.55, -1.4, 0.98, 0.32], [-4.05, -1.15, 0.15, 0.36], [-3.3, -1.1, 0.35, 0.28]])],
@@ -855,60 +869,62 @@ window.buildScene = function (THREE) {
   ];
   const tabBody = (geo, rules = tabRules) => put(tab, tint(geo, M.tab_medio, rules));
   const white = geo => put(tab, geo, M.gato_blanco);
-  tabBody(cLimb([[-4.95, -1.55, 0.45, 0.3, 0.32], [-4.72, -1.48, 0.45, 0.5, 0.56], [-4.2, -1.42, 0.47, 0.6, 0.62],
-    [-3.6, -1.42, 0.52, 0.58, 0.6], [-3.1, -1.38, 0.6, 0.5, 0.52], [-2.85, -1.2, 0.7, 0.34, 0.38]], 18, 0.5));
-  tabBody(cLimb([[-3.05, -1.3, 0.7, 0.38], [-2.92, -0.85, 0.92, 0.34]], 14, 0.3)); // cuello
-  tabBody(cBlob(0.52, 0.4, 0.34, 0.015).translate(-4.4, -1.62, 0.82)); // muslo trasero
-  tabBody(cLimb([[-4.3, -1.85, 0.95, 0.15], [-3.85, -1.93, 1.1, 0.11]], 10), [[M.gato_blanco, c => c.x > -4.0], ...tabRules]);
-  white(cBlob(0.2, 0.09, 0.13).translate(-3.8, -1.94, 1.12));
-  tabBody(cLimb([[-3.15, -1.55, 0.85, 0.17], [-2.75, -1.85, 1.1, 0.14], [-2.45, -1.92, 1.18, 0.12]], 10), [[M.gato_blanco, () => true]]); // pata apoyada, blanca
-  white(cBlob(0.2, 0.09, 0.14).translate(-2.4, -1.94, 1.2));
-  tabBody(cLimb([[-2.95, -1.5, 0.55, 0.17], [-2.55, -1.45, 0.62, 0.15], [-2.25, -1.05, 0.7, 0.13]], 10), // pata levantada, naranja rayada
+  tabBody(fLimb([[-4.95, -1.55, 0.45, 0.3, 0.32], [-4.72, -1.48, 0.45, 0.5, 0.56], [-4.2, -1.42, 0.47, 0.6, 0.62],
+    [-3.6, -1.42, 0.52, 0.58, 0.6], [-3.1, -1.38, 0.6, 0.5, 0.52], [-2.85, -1.2, 0.7, 0.34, 0.38]], 12, 0.5, 0.03));
+  tabBody(fLimb([[-3.05, -1.3, 0.7, 0.34], [-2.92, -0.85, 0.92, 0.28]], 10, 0.3, 0.02)); // cuello
+  tabBody(fBlob(0.55, 0.42, 0.36).translate(-4.4, -1.62, 0.8)); // muslo trasero
+  tabBody(fLimb([[-4.3, -1.85, 0.95, 0.13], [-3.85, -1.93, 1.1, 0.1]]), [[M.gato_blanco, c => c.x > -4.0], ...tabRules]);
+  white(fBlob(0.19, 0.08, 0.13, 0.01).translate(-3.8, -1.94, 1.12));
+  tabBody(fLimb([[-3.15, -1.55, 0.85, 0.14], [-2.75, -1.85, 1.1, 0.12], [-2.45, -1.92, 1.18, 0.1]]), [[M.gato_blanco, () => true]]); // pata apoyada, blanca
+  white(fBlob(0.18, 0.08, 0.13, 0.01).translate(-2.4, -1.94, 1.2));
+  tabBody(fLimb([[-2.95, -1.5, 0.55, 0.14], [-2.55, -1.45, 0.62, 0.12], [-2.25, -1.05, 0.7, 0.11]]), // pata levantada, naranja rayada
     [[M.tab_raya, c => band(c.y + c.x * 0.5, 9)], [M.naranja_tab, () => true]]);
-  white(cBlob(0.15, 0.13, 0.15).translate(-2.19, -0.98, 0.72));
-  tabBody(cLimb([[-4.85, -1.65, 0.25, 0.14], [-5.05, -1.82, 0.5, 0.13], [-5.04, -1.9, 0.95, 0.12], [-4.8, -1.92, 1.2, 0.11], [-4.42, -1.93, 1.28, 0.1]], 10, 0.6),
+  white(fBlob(0.14, 0.12, 0.14, 0.01).translate(-2.19, -0.98, 0.72));
+  tabBody(fLimb([[-4.85, -1.65, 0.25, 0.13], [-5.05, -1.82, 0.5, 0.12], [-5.04, -1.9, 0.95, 0.11], [-4.8, -1.92, 1.2, 0.1], [-4.42, -1.93, 1.28, 0.085]], 8, 0.6),
     [[M.tab_oscuro, c => c.x > -4.62 && c.z > 1.1], [M.tab_oscuro, c => band(Math.atan2(c.z - 0.75, c.x + 4.75), 3.5)], [M.naranja_tab, c => c.z < 0.6]]); // cola
   const th = group('Cabeza', 0, 0, 0, tab);
   catHead(th, {
-    pos: [-2.85, -0.48, 1.05], rot: [0.08, 0.35, 0.2], s: 0.7, skin: M.tab_claro, white: M.gato_blanco, iris: M.iris_verde, ear: M.tab_medio, earIn: M.rosa,
+    pos: [-2.85, -0.42, 1.08], rot: [0.12, 0.35, 0.18], s: 0.62, skin: M.tab_claro, white: M.gato_blanco, iris: M.iris_verde, ear: M.tab_medio, earIn: M.rosa,
     rules: [
       // franja blanca desde la frente hasta la nariz, más ancha hacia el hocico
-      [M.gato_blanco, c => c.z > 0.45 && c.y < 0.62 && Math.abs(c.x + 0.04) < 0.07 + Math.max(0, 0.45 - c.y) * 0.45],
-      [M.gato_blanco, c => c.y < -0.28 && c.z > 0.15],
-      [M.tab_oscuro, c => c.y > 0.3 && band(c.x + 3, 4)],
-      [M.tab_oscuro, c => Math.abs(c.x) > 0.72 && c.y > -0.35 && c.y < 0.3 && band(c.y + 3, 6)],
-      [M.naranja_tab, c => c.x > 0.18 && c.y > -0.3 && c.y < 0.35 && c.z > 0.2], // naranja alrededor de un ojo
+      [M.gato_blanco, c => c.z > 0.3 && c.y < 0.65 && Math.abs(c.x + 0.04) < 0.08 + Math.max(0, 0.5 - c.y) * 0.45],
+      [M.gato_blanco, c => (c.z > 0.55 && c.y < -0.08) || (c.y < -0.35 && c.z > 0.1)], // hocico y barbilla
+      [M.tab_oscuro, c => c.y > 0.3 && c.z > -0.2 && band(c.x + 3, 3.5)], // rayas de la frente
+      [M.tab_oscuro, c => Math.abs(c.x) > 0.7 && c.y > -0.35 && c.y < 0.3 && band(c.y + 3, 6)],
+      [M.naranja_tab, c => c.x > 0.15 && c.y > -0.3 && c.y < 0.4 && c.z > 0.1], // naranja alrededor de un ojo
       [M.tab_medio, c => c.z < -0.3]]
   });
 
-  // Blanco y naranja: sentado, con la cola rodeando las patas.
+  // Blanco y naranja (como en su foto), sentado como un gato low poly: pecho alto, muslos redondos,
+  // patas delanteras delgadas y la cola larga sobre la mesa rodeando las patas.
   // Blanco con silla naranja en el lomo, una franja naranja que baja por el costado, una mancha en el hombro
   // y la cola naranja con anillos claros.
   const cal = group('Gato_blanco_naranja');
   const calRules = [
-    [M.naranja, c => c.z < 0.36 && c.y > -1.4 && c.y < -0.45], // silla del lomo
-    [M.naranja, c => Math.abs(c.x - 3.9) > 0.3 && c.y > -1.75 && c.y < -0.7 && c.z > 0.2 && c.z < 0.5], // franja del costado
-    [M.naranja, near([[3.5, -0.8, 0.78, 0.24]])] // hombro
+    [M.naranja, c => c.z < 0.34 && c.y > -1.45 && c.y < -0.4], // silla del lomo
+    [M.naranja, c => Math.abs(c.x - 3.92) > 0.28 && c.y > -1.8 && c.y < -0.7 && c.z > 0.18 && c.z < 0.5], // franja del costado
+    [M.naranja, near([[3.55, -0.75, 0.85, 0.22]])] // hombro
   ];
   const calBody = (geo, rules = calRules) => put(cal, tint(geo, M.gato_blanco, rules));
-  calBody(cLoft([[-2.02, 0.6, 0.55, 3.95, 0.3], [-1.75, 0.72, 0.66, 3.95, 0.32], [-1.4, 0.68, 0.62, 3.92, 0.4], [-1.0, 0.56, 0.54, 3.88, 0.5],
-    [-0.65, 0.44, 0.44, 3.84, 0.6], [-0.4, 0.34, 0.34, 3.8, 0.66], [-0.22, 0.18, 0.18, 3.78, 0.68]], 20));
-  calBody(cLimb([[3.82, -0.6, 0.64, 0.36], [3.74, -0.05, 0.9, 0.34]], 14, 0.3)); // cuello
-  for (const x of [3.64, 4.04]) {
-    calBody(cLimb([[x, -1.1, 0.92, 0.16], [x - 0.01, -1.5, 1.0, 0.15], [x - 0.02, -1.88, 1.08, 0.14]], 12), []);
-    calBody(cBlob(0.18, 0.1, 0.22).translate(x - 0.02, -1.94, 1.13), []);
+  calBody(facet(cLoft([[-2.02, 0.55, 0.58, 3.95, 0.3], [-1.75, 0.66, 0.7, 3.95, 0.3], [-1.4, 0.6, 0.64, 3.93, 0.38], [-1.0, 0.46, 0.5, 3.9, 0.52],
+    [-0.65, 0.36, 0.42, 3.87, 0.64], [-0.35, 0.3, 0.34, 3.85, 0.74], [-0.15, 0.17, 0.2, 3.84, 0.8]], 12), 0.03));
+  calBody(fLimb([[3.86, -0.55, 0.7, 0.3], [3.8, 0.0, 0.95, 0.27]], 10, 0.3, 0.02)); // cuello
+  for (const x of [3.68, 4.06]) {
+    calBody(fLimb([[x, -0.95, 0.95, 0.13], [x - 0.01, -1.5, 1.04, 0.11], [x - 0.02, -1.87, 1.1, 0.1]]), []);
+    calBody(fBlob(0.15, 0.09, 0.2, 0.01).translate(x - 0.02, -1.94, 1.16), []);
   }
-  for (const [x, fx] of [[3.45, 3.2], [4.5, 4.58]]) {
-    calBody(cBlob(0.36, 0.42, 0.5, 0.015).translate(x, -1.62, 0.45)); // muslos
-    calBody(cBlob(0.17, 0.09, 0.22).translate(fx, -1.95, 0.88), []);
+  for (const [x, fx] of [[3.42, 3.28], [4.48, 4.6]]) {
+    calBody(fBlob(0.4, 0.46, 0.55).translate(x, -1.58, 0.42)); // muslos
+    calBody(fBlob(0.15, 0.09, 0.24, 0.01).translate(fx, -1.95, 0.92), []);
   }
-  calBody(cLimb([[3.95, -1.85, -0.1, 0.12], [4.5, -1.9, -0.05, 0.12], [4.85, -1.92, 0.35, 0.115], [4.8, -1.93, 0.8, 0.11], [4.45, -1.94, 1.05, 0.1], [4.1, -1.94, 1.12, 0.09]], 10, 0.6),
-    [[M.naranja_claro, c => band(Math.atan2(c.z - 0.5, c.x - 4.4), 3.2)], [M.naranja, () => true]]); // cola anillada
+  calBody(fLimb([[3.95, -1.85, -0.12, 0.11], [4.5, -1.9, -0.1, 0.11], [4.95, -1.92, 0.3, 0.1], [5.0, -1.93, 0.8, 0.095], [4.75, -1.94, 1.2, 0.09], [4.4, -1.95, 1.35, 0.075]], 8, 0.6),
+    [[M.naranja_claro, c => band(Math.atan2(c.z - 0.6, c.x - 4.4), 3.2)], [M.naranja, () => true]]); // cola anillada
   const kh = group('Cabeza', 0, 0, 0, cal);
   catHead(kh, {
-    pos: [3.7, 0.22, 1.0], rot: [0.05, -0.3, 0.06], s: 0.7, skin: M.gato_blanco, white: M.gato_blanco, iris: M.iris_ambar, ear: M.naranja, earIn: M.rosa,
+    pos: [3.76, 0.32, 1.02], rot: [0.12, -0.3, 0.05], s: 0.62, skin: M.gato_blanco, white: M.gato_blanco, iris: M.iris_ambar, ear: M.naranja, earIn: M.rosa,
     // gorro naranja sobre orejas y ojos; la franja blanca nace angosta en la frente y se abre hacia el hocico
-    rules: [[M.naranja, c => c.y > -0.15 && !(c.z > 0.4 && c.y < 0.7 && Math.abs(c.x) < 0.09 + Math.max(0, 0.7 - c.y) * 0.3)]]
+    rules: [[M.naranja, c => c.y > -0.12 && !(c.z > 0.3 && c.y < 0.8 && Math.abs(c.x) < 0.09 + Math.max(0, 0.75 - c.y) * 0.3)
+      && !(c.z > 0.55 && c.y < -0.05)]]
   });
 
   // ---------- Final ----------
