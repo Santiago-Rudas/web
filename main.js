@@ -19,24 +19,24 @@ var perfilText = document.getElementById('perfil-text');
 
 // Textos de la presentación: perfil y cada herramienta
 var textoPerfil = [
-    "Diseñador gráfico con más de 9 años de experiencia en impresión, empaques, rotulación, identidad de marca y branding comercial.",
-    "Desde hace más de 2 años me formo en desarrollo web: completé el bootcamp de 4Geeks Academy y el certificado en Desarrollo Web de la Universidad Santa María La Antigua de Panamá.",
-    "Hoy trabajo con React, Node.js, SQL y HTML, e integro la inteligencia artificial para agilizar el desarrollo. Uno criterio visual y código para crear productos que se ven bien y funcionan."
+    "Diseñador gráfico con más de 9 años de experiencia en la industria, especializado en identidad de marca, branding comercial, empaques, impresión y rotulación para interiores y exteriores. He acompañado a empresas y emprendedores desde la idea hasta la pieza final, cuidando cada detalle de producción.",
+    "Desde hace más de 2 años me formo en desarrollo web. Completé el bootcamp de 4Geeks Academy y el certificado en Desarrollo Web de la Universidad Santa María La Antigua de Panamá, donde consolidé las bases del desarrollo front end y back end.",
+    "Hoy trabajo con React, Node.js, SQL y HTML, e integro la inteligencia artificial en mi flujo de trabajo para agilizar el desarrollo. Mi diferencial es unir criterio visual y código: construyo productos digitales que comunican la marca con claridad y funcionan de forma sólida."
 ];
 
 var herramientas = {
-    ai: { img: 'ai-color.png', fondo: '#F7941D', color: '#0F0F11',
-        texto: "Más de 9 años creando logotipos, identidades de marca, ilustración vectorial, empaques y material publicitario para impresión y medios digitales." },
-    ps: { img: 'ps-color.png', fondo: '#001C34', color: '#ffffff',
-        texto: "Retoque fotográfico, composición y piezas visuales para publicidad, redes sociales y web, con el ojo de quien lleva años preparando archivos para producción." },
     react: { img: 'react-color.svg', fondo: '#20232A', color: '#ffffff',
-        texto: "Construyo interfaces con React a partir de componentes reutilizables, conectadas a APIs propias con Node.js y bases de datos SQL." },
+        texto: "Desarrollo interfaces con React basadas en componentes reutilizables, manejo de estado y rutas, cuidando que el diseño se traduzca fielmente a la pantalla. Conecto el front end con APIs propias construidas en Node.js y bases de datos SQL para crear aplicaciones completas." },
     html: { img: 'html-color.png', fondo: '#E14F26', color: '#ffffff',
-        texto: "Maquetación semántica y accesible: la base de cada proyecto web que diseño y desarrollo." },
+        texto: "Escribo HTML semántico y accesible como base de cada proyecto. Una estructura bien pensada mejora el posicionamiento en buscadores, facilita el mantenimiento y garantiza que el contenido llegue a todos los usuarios." },
     css: { img: 'css-color.png', fondo: '#1B73B8', color: '#ffffff',
-        texto: "Llevo mi experiencia en diseño al navegador: layouts con Flexbox y Grid, diseño responsive y animaciones cuidadas." },
+        texto: "Llevo mi experiencia en diseño al navegador con layouts en Flexbox y Grid, diseño responsive y animaciones cuidadas. Mi formación visual me permite respetar la tipografía, el color y el espaciado de cada marca en cualquier tamaño de pantalla." },
     js: { img: 'js-color.png', fondo: '#F2E529', color: '#0F0F11',
-        texto: "JavaScript es el centro de mi trabajo, del navegador a Node.js. Uso inteligencia artificial para agilizar la escritura, las pruebas y la depuración del código." }
+        texto: "JavaScript es el centro de mi trabajo, del navegador al servidor con Node.js. Integro herramientas de inteligencia artificial en el proceso de desarrollo para agilizar la escritura de código, las pruebas y la depuración, sin perder el control sobre la calidad del resultado." },
+    ai: { img: 'ai-color.png', fondo: '#F7941D', color: '#0F0F11',
+        texto: "Más de 9 años de experiencia en Adobe Illustrator creando logotipos, sistemas de identidad visual, ilustración vectorial, empaques y material publicitario. Preparo artes finales listos para producción, tanto para impresión de gran formato como para medios digitales." },
+    ps: { img: 'ps-color.png', fondo: '#001C34', color: '#ffffff',
+        texto: "Dominio de Adobe Photoshop en retoque fotográfico, fotomontaje y composición de piezas para publicidad, redes sociales y sitios web. Optimizo cada imagen según su destino final, equilibrando calidad visual y rendimiento." }
 };
 
 function mostrarHerramienta(clave)
