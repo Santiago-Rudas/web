@@ -102,17 +102,17 @@ window.buildScene = function (THREE) {
     const mid = r => V(r[3] || 0, r[0], r[4] || 0);
     return skin(rings, mid(rows[0]), mid(rows[rows.length - 1]));
   }
-  // Tubo que sigue puntos [x, y, z, radio], con puntas redondeadas
+  // Tubo que sigue puntos [x, y, z, radio, radio 2 opcional (sección elíptica)], con puntas redondeadas
   function limb(pts, n = 7, round = 0.4) {
     const P = pts.map(p => V(p[0], p[1], p[2])), L = P.length;
     const tan = P.map((_, i) => V().subVectors(P[Math.min(i + 1, L - 1)], P[Math.max(i - 1, 0)]).normalize());
     let u = Math.abs(tan[0].y) < 0.8 ? V(0, 1, 0) : V(0, 0, 1);
     const rings = P.map((p, i) => {
       u = u.clone().addScaledVector(tan[i], -u.dot(tan[i])).normalize();
-      const w = V().crossVectors(tan[i], u), r = pts[i][3];
+      const w = V().crossVectors(tan[i], u), r = pts[i][3], r2 = pts[i][4] ?? r;
       return Array.from({ length: n }, (_, k) => {
         const a = k / n * Math.PI * 2;
-        return p.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r);
+        return p.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r2);
       });
     });
     return skin(rings,
@@ -315,7 +315,7 @@ window.buildScene = function (THREE) {
   const zDesk = py => zAt(py, TOP), zFloor = py => zAt(py, FLOOR);
   // Conversión desde los recortes ampliados que se usaron para calcar
   const crop = (ox, oy, k) => list => list.map(([x, y, z = 0]) => [ox + x / k, oy + y / k, z]);
-  const cFace = crop(490, 140, 3.2), cTab = crop(40, 420, 3.2), cCal = crop(860, 345, 3.2);
+  const cFace = crop(490, 140, 3.2);
   const cWall = crop(0, 45, 1500 / 545), cWin = crop(750, 0, 3), cLow = crop(390, 730, 3.2), cLap = crop(430, 420, 1500 / 470);
 
   // ---------- Volúmenes calcados ----------
@@ -622,6 +622,7 @@ window.buildScene = function (THREE) {
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
+  const LAP_FWD = 0.55; // cuánto se adelantan la laptop y las manos respecto a la ilustración
   put(man, paint(relief(
     cLap([[240, 140], [330, 95], [460, 45], [640, 30], [810, 45], [920, 90], [1030, 145], [1092, 280], [1145, 408], [1030, 447], [1000, 700], [960, 1100], [300, 1100], [262, 700], [232, 445], [95, 402], [180, 250]]),
     cLap([[290, 165, 0.25], [1003, 175, 0.28], [640, 135, 0.42], [500, 230, 0.5], [760, 200, 0.5], [640, 400, 0.6], [1035, 300, 0.25], [230, 310, 0.25], [420, 520, 0.5], [850, 520, 0.5], [640, 800, 0.5], [880, 330, 0.48], [390, 330, 0.48]]),
@@ -631,8 +632,8 @@ window.buildScene = function (THREE) {
   put(man, tube([[628, 452, ZT - 0.15, 36], [629, 430, ZT + 0.02, 37], [629, 395, ZH - 0.35, 37]], 9, 0), M.piel);
   for (const s of [-1, 1]) {
     const X = (r, l) => (s > 0 ? r : l);
-    put(man, tube([[X(760, 482), 546, ZT - 0.28, 18], [X(765, 475), 568, ZT - 0.02, 23], [X(764, 468), 604, -1.66, 25], [X(738, 490), 624, -1.2, 18.5], [X(700, 525), 637, -0.75, 13]], 7), M.piel_brazo);
-    const h = P(X(684, 541), 641, -0.6);
+    put(man, tube([[X(760, 482), 546, ZT - 0.28, 18], [X(765, 475), 568, ZT - 0.02, 23], [X(764, 468), 604, -1.66, 25], [X(738, 490), 624, -1.2 + LAP_FWD * 0.5, 18.5], [X(700, 525), 637, -0.75 + LAP_FWD, 13]], 7), M.piel_brazo);
+    const h = P(X(684, 541), 641, -0.6 + LAP_FWD);
     put(man, blob(0.2, 0.1, 0.2, 1, 0.02), M.piel, [h.x, h.y, h.z], [0.15, -s * 0.4, 0]);
     for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
   }
@@ -758,102 +759,121 @@ window.buildScene = function (THREE) {
   put(cac, plate(capsule([421.5, 509], [410.5, 525], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
 
   // ---------- Gatos ----------
-  const whisker = (g, conv, a, b, z) => {
-    const [p, q] = conv([a, b]);
-    put(g, tube([[p[0], p[1], z, 0.55], [q[0], q[1], z - 0.05, 0.25]], 4), M.bigote);
-  };
-  // Atigrado
-  const tab = group('Gato_atigrado');
-  const tz = zDesk(674) - 0.2;
-  put(tab, paint(relief(
-    cTab([[52, 690], [70, 600], [95, 535], [175, 432], [275, 375], [385, 366], [480, 380], [620, 420], [655, 560], [682, 700], [655, 812], [430, 800], [180, 810], [100, 800], [70, 745]]),
-    cTab([[115, 568, 0.3], [235, 432, 0.25], [270, 513, 0.5], [350, 655, 0.5], [215, 712, 0.32], [160, 690, 0.35], [437, 640, 0.38], [430, 545, 0.4], [395, 450, 0.26], [500, 455, 0.3], [490, 600, 0.36], [545, 690, 0.36], [590, 560, 0.4], [330, 430, 0.25], [420, 730, 0.2]]),
-    tz, [[0.98, -0.25], [0.86, -0.5], [0.58, -0.64]]), M.tab_claro, [
-    { cut: views(cTab, [[[190, 598], [257, 632], [190, 636]], [[400, 420], [475, 398], [432, 460], [446, 588], [425, 558], [396, 480]],
-      [[490, 450], [540, 498], [524, 580], [516, 692], [490, 690], [484, 560]], [[545, 505], [622, 560], [655, 645], [530, 610], [526, 580]],
-      [[60, 660], [78, 570], [112, 522], [114, 568], [118, 602], [160, 697], [110, 690], [72, 680]]], tz - 0.02), m: M.tab_oscuro },
-    { cut: views(cTab, [[[215, 718], [405, 635], [436, 690], [436, 722], [560, 830], [160, 830], [185, 765]]], tz - 0.02), m: M.gato_blanco },
-    { cut: views(cTab, [[[114, 566], [204, 455], [270, 512], [352, 655], [215, 718], [160, 712], [118, 602]],
-      [[80, 535], [175, 415], [275, 355], [345, 350], [345, 385], [318, 418], [326, 445], [305, 470], [245, 432], [204, 455], [114, 566]],
-      [[382, 355], [500, 365], [500, 452], [484, 470], [490, 690], [526, 732], [436, 692], [440, 650], [446, 588], [396, 480], [330, 470], [326, 445], [380, 426]],
-      [[526, 598], [660, 645], [684, 702], [526, 650]]]), m: M.tab_medio }
-  ]));
-  put(tab, paint(relief(cTab([[52, 690], [85, 666], [215, 714], [180, 765], [184, 812], [100, 800], [70, 765]]), cTab([[120, 735, 0.16], [90, 720, 0.12]]), tz + 0.28, [[0.95, -0.25]]), M.tab_claro, [
-    { cut: views(cTab, [[[60, 745], [105, 748], [102, 820], [50, 820]], [[136, 757], [182, 768], [190, 825], [132, 820]]]), m: M.tab_oscuro },
-    { cut: views(cTab, [[[62, 700], [112, 676], [122, 690], [100, 715], [78, 745], [60, 745]], [[146, 696], [190, 702], [135, 760], [105, 748]]]), m: M.tab_medio }
-  ]));
-  put(tab, relief(cTab([[182, 768], [220, 718], [435, 718], [500, 770], [490, 810], [410, 823], [180, 812]]), cTab([[385, 790, 0.09], [205, 768, 0.05], [425, 748, 0.07]]), tz + 0.38, [[0.95, -0.28]]), M.gato_blanco_luz);
-  put(tab, relief(cTab([[595, 540], [690, 560], [868, 530], [870, 640], [835, 712], [690, 722], [648, 640]]), cTab([[760, 608, 0.18], [700, 675, 0.14], [810, 655, 0.12]]), tz + 0.34, [[0.95, -0.35]]), M.gato_blanco);
-  put(tab, paint(relief(cTab([[524, 650], [600, 640], [662, 645], [682, 705], [645, 762], [630, 812], [555, 806], [540, 760]]), cTab([[600, 700, 0.16], [570, 780, 0.1]]), tz + 0.45, [[0.95, -0.3]]), M.tab_claro_luz, [
-    { cut: views(cTab, [[[562, 660], [642, 664], [662, 645], [684, 704], [618, 711], [655, 690], [596, 681]]]), m: M.tab_medio }
-  ]));
-  put(tab, relief(cTab([[645, 762], [682, 700], [870, 725], [935, 728], [968, 765], [955, 820], [860, 825], [631, 813]]), cTab([[870, 762, 0.09], [700, 745, 0.08], [862, 796, 0.09], [938, 770, 0.05]]), tz + 0.48, [[0.95, -0.28]]), M.gato_blanco_luz);
-  put(tab, relief(cTab([[882, 612], [860, 545], [900, 450], [955, 408], [1030, 368], [1075, 350], [1118, 350], [1147, 378], [1146, 405], [1080, 432], [1030, 472], [955, 575]]), cTab([[1060, 396, 0.12], [958, 480, 0.13], [1105, 380, 0.14], [910, 540, 0.12]]), tz + 0.4, [[0.95, -0.24]]), M.gato_blanco);
-  const th = group('Cabeza', 0, 0, 0, tab), thz = tz + 0.62;
-  const tSil = [[485, 345], [500, 455], [540, 500], [600, 547], [640, 563], [730, 572], [800, 560], [866, 532], [894, 484], [920, 440], [950, 380], [958, 320], [935, 270], [890, 215], [850, 195], [775, 183], [710, 167], [640, 185], [580, 213], [530, 260], [492, 305]];
-  const tabZ = dome(tSil, 0.48, 2.8, [[845, 455, 85, 0.12]]);
-  const tHead = headRelief(cTab, tSil,
-    [[625, 262, 0.42], [600, 356, 0.5], [690, 255, 0.56], [750, 250, 0.62], [770, 338, 0.74], [655, 400, 0.6], [655, 480, 0.5], [715, 407, 0.68], [715, 480, 0.64], [795, 425, 0.82], [840, 432, 0.96], [866, 462, 0.88], [858, 385, 0.82], [850, 300, 0.66], [915, 300, 0.42], [545, 480, 0.15], [610, 420, 0.48], [820, 490, 0.82], [610, 520, 0.24], [740, 525, 0.55], [890, 335, 0.62], [925, 372, 0.4]],
-    thz, [[0.98, -0.22], [0.84, -0.46], [0.52, -0.6]], tabZ, 36);
-  put(th, paint(tHead, M.tab_claro, [
-    { cut: view(cTab([[835, 430], [862, 416], [885, 413], [888, 428], [870, 461], [838, 445]]), thz), m: M.nariz, toward: 0.05 },
-    { cut: views(cTab, [oval(715, 407, 50, 47), oval(890, 330, 32, 48)], thz), m: M.ojo, toward: 0.035 },
-    { cut: views(cTab, [[[750, 248], [835, 300], [846, 352], [858, 376], [905, 386], [975, 366], [975, 600], [560, 600], [590, 543], [655, 512], [738, 466], [790, 440], [795, 420], [768, 342]]], thz - 0.25), m: M.gato_blanco },
-    { cut: views(cTab, [oval(715, 407, 70, 63), oval(890, 330, 46, 62)], thz), m: M.ojera },
-    { cut: views(cTab, [[[575, 218], [606, 199], [680, 232], [735, 265], [760, 302], [722, 282], [665, 245]], [[686, 178], [706, 160], [790, 215], [860, 280], [846, 294], [780, 232]],
-      [[635, 189], [655, 178], [748, 240], [738, 258]], [[690, 253], [716, 275], [741, 344], [722, 336], [708, 290]],
-      [[600, 416], [665, 401], [665, 414], [614, 440], [602, 472], [538, 494], [546, 478], [592, 462]], [[905, 290], [945, 268], [940, 292], [915, 302]]], thz - 0.2), m: M.tab_raya }
-  ]));
-  const ear = (g, conv, sil, inn, pink, z, base, extra = [], tone = M.rosa) => put(g, paint(relief(conv(sil), conv(inn), z, [[0.92, -0.14], [0.68, -0.28], [0.34, -0.38]]), base, [...extra, { cut: view(conv(pink), z - 0.12), m: tone }]));
-  ear(th, cTab, [[450, 217], [462, 198], [530, 198], [592, 214], [628, 262], [600, 330], [528, 400], [482, 348], [462, 262]], [[558, 297, -0.1], [492, 207, 0.04], [528, 385, 0.05], [612, 262, 0.05]],
-    [[457, 220], [488, 205], [620, 262], [560, 297], [527, 391], [482, 332]], thz + 0.22, M.tab_claro,
-    [{ cut: view(cTab([[490, 205], [620, 262], [560, 297]]), thz + 0.1), m: M.rosa_2 }]);
-  ear(th, cTab, [[705, 172], [760, 110], [805, 45], [828, 23], [852, 55], [880, 160], [890, 225], [775, 205]], [[796, 100, 0.08], [782, 180, 0.08], [835, 150, 0]],
-    [[828, 32], [848, 62], [872, 150], [882, 208], [778, 186], [796, 100]], thz + 0.2, M.tab_claro,
-    [{ cut: view(cTab([[690, 180], [824, 15], [826, 28], [796, 100], [776, 188], [775, 215], [690, 215]])), m: M.tab_medio }]);
-  [[[815, 470], [745, 480]], [[818, 476], [695, 552]], [[822, 482], [722, 562]], [[908, 436], [1012, 356]], [[908, 441], [995, 438]], [[904, 452], [978, 462]]]
-    .forEach(([a, b]) => whisker(th, cTab, a, b, thz + 0.64));
+  // Volúmenes reales (no calcados): las patas, el cuello y la cola nacen dentro del cuerpo,
+  // así no se ven piezas sueltas al girar la escena. Todo se arma en coordenadas del mundo.
+  const M4 = (pos, rot = [0, 0, 0], s = 1) => new THREE.Matrix4().compose(V(...pos),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), V(s, s, s));
+  const bake = (obj, m) => { obj.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(m); }); return obj; };
+  const band = (v, k) => ((Math.floor(v * k) % 2) + 2) % 2 === 0; // franjas alternadas
+  const near = spots => c => spots.some(([x, y, z, r]) => (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2 < r * r);
+  // Reparte las caras por material según su centro: así salen manchas y rayas facetadas
+  function tint(geo, base, rules = []) {
+    const out = new THREE.Group(), bins = new Map();
+    for (const t of toTris(geo)) {
+      const c = V().add(t[0]).add(t[1]).add(t[2]).multiplyScalar(1 / 3);
+      const r = rules.find(([, f]) => f(c));
+      const m = r ? r[0] : base;
+      if (!bins.has(m)) bins.set(m, []);
+      bins.get(m).push(t);
+    }
+    for (const [m, tris] of bins) out.add(new THREE.Mesh(fromTris(tris), m));
+    return out;
+  }
+  // Placa triangular delgada (interior de las orejas)
+  function triPlate(a, b, c, t) {
+    const n = V().subVectors(b, a).cross(V().subVectors(c, a)).normalize().multiplyScalar(t);
+    const [A, B, C] = [a, b, c].map(p => p.clone().sub(n));
+    return fromTris(outward([[a, b, c], [A, C, B], [a, A, B], [a, B, b], [b, B, C], [b, C, c], [c, C, A], [c, A, a]]));
+  }
+  // Oreja: tetraedro con el frente plano; el interior rosado va encima del frente
+  function catEar(outer, inner) {
+    const BL = V(-0.3, 0, 0), BR = V(0.3, 0, 0), T = V(0, 0.62, -0.08), BB = V(0, 0.02, -0.3);
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(fromTris(outward([[BL, BR, T], [BL, T, BB], [BR, BB, T], [BL, BB, BR]])), outer));
+    const k = 0.62, mid = V().add(BL).add(BR).add(T).multiplyScalar(1 / 3).add(V(0, -0.04, 0));
+    const n = V().subVectors(BR, BL).cross(V().subVectors(T, BL)).normalize();
+    const [a, b, c] = [BL, BR, T].map(p => mid.clone().lerp(p, k).addScaledVector(n, 0.018));
+    g.add(new THREE.Mesh(triPlate(a, b, c, 0.02), inner));
+    return g;
+  }
+  // Cabeza en coordenadas propias (cara hacia +Z, radio ~1) y luego se coloca con pos, rot y s
+  function catHead(parent, o) {
+    const skull = loft([[-0.78, 0.36, 0.3, 0, 0.06], [-0.6, 0.8, 0.62, 0, 0.1], [-0.3, 1.02, 0.8, 0, 0.06], [0.05, 1.0, 0.84, 0, 0],
+      [0.4, 0.86, 0.76, 0, -0.04], [0.68, 0.56, 0.54, 0, -0.06], [0.84, 0.14, 0.16, 0, -0.06]], 12);
+    const probe = new THREE.Mesh(skull, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
+    const onSkull = d => { ray.set(V(0, 0, 0), d.normalize()); const h = ray.intersectObject(probe)[0]; return [h.point, h.face.normal.clone()]; };
+    const g = new THREE.Group();
+    g.add(tint(skull, o.skin, o.rules));
+    const add = (geo, m) => g.add(new THREE.Mesh(geo, m));
+    for (const sx of [-1, 1]) {
+      // Ojos: óvalo oscuro sobre un aro de color, apoyados en la superficie de la cara
+      const [p, n] = onSkull(V(sx * 0.42, 0.08, 0.82));
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n);
+      const disc = (geo, m, back) => add(geo.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(n, -back), q, V(1, 1, 1))), m);
+      disc(blob(0.25, 0.27, 0.06, 1, 0.008), o.ring, 0.028);
+      disc(blob(0.19, 0.22, 0.07, 1, 0.008), M.ojo, 0.022);
+      add(blob(0.2, 0.15, 0.17, 1, 0.012).translate(sx * 0.14, -0.4, 0.72), o.white); // mejillas del hocico
+      g.add(bake(catEar(o.ear, o.earIn), M4([sx * 0.5, 0.55, -0.02], [-0.1, sx * 0.3, -sx * 0.32])));
+      for (const dy of [0.12, 0, -0.12]) add(limb([[sx * 0.32, -0.38 + dy * 0.3, 0.8, 0.012], [sx * 0.98, -0.38 + dy, 0.72, 0.006]], 3, 0), M.bigote);
+    }
+    add(blob(0.2, 0.12, 0.15, 1, 0.01).translate(0, -0.6, 0.62), o.white); // barbilla
+    add(blob(0.1, 0.065, 0.06, 1, 0.005).translate(0, -0.22, 0.84), M.nariz);
+    put(parent, bake(g, M4(o.pos, o.rot, o.s)));
+  }
 
-  // Blanco y naranja
+  // Atigrado: echado, con la pata derecha levantada tocando el cactus
+  const tab = group('Gato_atigrado');
+  const tabRules = [
+    [M.gato_blanco, near([[-3.0, -1.55, 0.98, 0.42], [-2.85, -1.15, 0.92, 0.3]])], // pecho blanco
+    [M.tab_oscuro, c => c.y > -0.95 && c.x < -3.5],
+    [M.tab_raya, c => band(c.x, 3.2) && c.y > -1.78],
+    [M.tab_medio, c => c.z < 0.2]
+  ];
+  const tabBody = (geo, rules = tabRules) => put(tab, tint(geo, M.tab_claro, rules));
+  const white = (geo, m = M.gato_blanco) => put(tab, geo, m);
+  tabBody(limb([[-4.95, -1.55, 0.45, 0.3, 0.32], [-4.72, -1.48, 0.45, 0.5, 0.56], [-4.2, -1.42, 0.47, 0.6, 0.62],
+    [-3.6, -1.42, 0.52, 0.58, 0.6], [-3.1, -1.38, 0.6, 0.5, 0.52], [-2.85, -1.2, 0.7, 0.34, 0.38]], 10, 0.5));
+  tabBody(limb([[-3.05, -1.3, 0.7, 0.38], [-2.92, -0.85, 0.92, 0.34]], 9, 0.3)); // cuello
+  tabBody(blob(0.52, 0.4, 0.34, 1, 0.02).translate(-4.4, -1.62, 0.82)); // muslo trasero
+  tabBody(limb([[-4.3, -1.85, 0.95, 0.15], [-3.85, -1.93, 1.1, 0.11]], 7));
+  white(blob(0.2, 0.09, 0.13, 1, 0.01).translate(-3.8, -1.94, 1.12));
+  tabBody(limb([[-3.15, -1.55, 0.85, 0.17], [-2.75, -1.85, 1.1, 0.14], [-2.45, -1.92, 1.18, 0.12]], 7)); // pata apoyada
+  white(blob(0.2, 0.09, 0.14, 1, 0.01).translate(-2.4, -1.94, 1.2));
+  tabBody(limb([[-2.95, -1.5, 0.55, 0.17], [-2.55, -1.45, 0.62, 0.15], [-2.25, -1.05, 0.7, 0.13]], 7), [[M.gato_blanco, c => c.x > -2.6], ...tabRules]); // pata levantada
+  white(blob(0.15, 0.13, 0.15, 1, 0.01).translate(-2.19, -0.98, 0.72));
+  tabBody(limb([[-4.85, -1.65, 0.25, 0.14], [-5.05, -1.82, 0.5, 0.13], [-5.04, -1.9, 0.95, 0.12], [-4.8, -1.92, 1.2, 0.11], [-4.42, -1.93, 1.28, 0.1]], 7, 0.6),
+    [[M.tab_oscuro, c => c.x > -4.62 && c.z > 1.1], [M.tab_raya, c => band(Math.atan2(c.z - 0.75, c.x + 4.75), 3)]]); // cola
+  const th = group('Cabeza', 0, 0, 0, tab);
+  catHead(th, {
+    pos: [-2.85, -0.48, 1.05], rot: [0.08, 0.35, 0.2], s: 0.7, skin: M.tab_claro, white: M.gato_blanco, ring: M.ojera, ear: M.tab_claro, earIn: M.rosa,
+    rules: [[M.gato_blanco, c => c.y < -0.25 && c.z > 0.2],
+      [M.tab_raya, c => c.y > 0.3 && c.z > -0.3 && band(c.x + 3, 4)],
+      [M.tab_raya, c => Math.abs(c.x) > 0.75 && c.y > -0.35 && c.y < 0.25 && band(c.y + 3, 6)],
+      [M.tab_medio, c => c.z < -0.3]]
+  });
+
+  // Blanco y naranja: sentado, con la cola rodeando las patas
   const cal = group('Gato_blanco_naranja');
-  const kz = zDesk(674) - 0.35;
-  put(cal, paint(relief(
-    cCal([[135, 400], [430, 400], [455, 518], [520, 578], [560, 650], [605, 715], [636, 800], [640, 910], [615, 985], [520, 1020], [390, 1040], [180, 1035], [150, 960], [105, 832], [130, 800], [118, 730], [90, 625], [102, 570]]),
-    cCal([[232, 558, 0.42], [150, 640, 0.26], [342, 510, 0.38], [340, 640, 0.56], [242, 670, 0.5], [262, 770, 0.38], [385, 762, 0.48], [432, 655, 0.4], [458, 728, 0.38], [545, 822, 0.34], [515, 930, 0.36], [425, 912, 0.3], [225, 850, 0.14], [295, 900, 0.1], [505, 640, 0.22]]),
-    kz, [[0.98, -0.2], [0.88, -0.42], [0.6, -0.54]]), M.gato_blanco, [
-    { cut: views(cCal, [[[455, 515], [516, 568], [523, 650], [495, 716], [462, 723], [433, 662], [435, 620]], [[560, 652], [607, 703], [634, 780], [632, 805], [600, 819], [540, 762], [538, 738]], [[80, 560], [100, 572], [118, 650], [118, 742], [75, 650]]]), m: M.naranja }
-  ]));
-  const part = (sil, inn, z, back = [[0.94, -0.24]]) => relief(cCal(sil), cCal(inn), z, back);
-  put(cal, part([[105, 832], [135, 808], [172, 880], [178, 975], [150, 962]], [[145, 890, 0.05]], kz + 0.42), M.gato_blanco);
-  put(cal, part([[160, 826], [225, 808], [258, 880], [264, 1002], [178, 1000], [170, 900]], [[236, 895, 0.07], [205, 960, 0.06]], kz + 0.58), M.gato_blanco_luz);
-  put(cal, part([[318, 772], [385, 760], [432, 770], [410, 900], [382, 1008], [296, 1008], [305, 880]], [[382, 800, 0.08], [366, 960, 0.08]], kz + 0.6), M.gato_blanco_luz);
-  put(cal, part([[118, 1000], [135, 965], [175, 958], [185, 990], [155, 1038], [125, 1036]], [[150, 990, 0.05]], kz + 0.45), M.gato_blanco);
-  put(cal, part([[150, 1030], [180, 988], [240, 985], [266, 1020], [250, 1062], [160, 1063]], [[195, 1015, 0.1], [235, 1015, 0.09]], kz + 0.68), M.gato_blanco_luz);
-  put(cal, part([[273, 1035], [310, 992], [372, 1000], [390, 1030], [375, 1070], [280, 1068]], [[318, 1020, 0.1], [355, 1022, 0.09]], kz + 0.7), M.gato_blanco_luz);
-  put(cal, part([[632, 905], [655, 935], [680, 990], [655, 1005], [612, 960]], [[645, 960, 0.06]], kz - 0.1), M.gato_blanco);
-  put(cal, paint(part([[385, 990], [455, 967], [540, 972], [560, 965], [650, 968], [663, 990], [660, 1045], [610, 1055], [540, 1062], [490, 1065], [430, 1050], [385, 1046]], [[460, 1010, 0.14], [550, 1010, 0.16], [630, 1008, 0.12]], kz + 0.5), M.gato_blanco_luz, [
-    { cut: views(cCal, [[[538, 950], [690, 950], [690, 1080], [534, 1080], [552, 1012]]]), m: M.naranja }
-  ]));
-  const kh = group('Cabeza', 0, 0, 0, cal), khz = kz + 0.5;
-  const kSil = [[75, 212], [105, 190], [185, 132], [280, 115], [365, 130], [440, 190], [488, 245], [493, 345], [485, 385], [440, 440], [380, 480], [320, 495], [250, 492], [180, 470], [110, 425], [70, 380], [55, 320], [65, 260]];
-  const calZ = dome(kSil, 0.48, 2.8, [[232, 385, 75, 0.12]]);
-  const kHead = headRelief(cCal, kSil,
-    [[186, 205, 0.46], [265, 160, 0.42], [190, 247, 0.62], [292, 258, 0.68], [240, 275, 0.78], [196, 352, 0.86], [246, 358, 0.94], [218, 396, 0.92], [412, 245, 0.46], [385, 180, 0.28], [440, 330, 0.42], [375, 348, 0.62], [310, 432, 0.6], [282, 388, 0.76], [232, 425, 0.72], [430, 405, 0.28], [152, 292, 0.6], [336, 306, 0.68], [100, 250, 0.32], [105, 330, 0.36], [150, 432, 0.34], [360, 458, 0.26]],
-    khz, [[0.98, -0.22], [0.84, -0.48], [0.52, -0.62]], calZ, 36);
-  put(kh, paint(kHead, M.gato_blanco, [
-    { cut: view(cCal([[187, 358], [215, 352], [245, 353], [249, 369], [219, 396]]), khz), m: M.nariz, toward: 0.05 },
-    { cut: views(cCal, [oval(152, 290, 33, 36), oval(336, 306, 41, 36)], khz), m: M.ojo, toward: 0.035 },
-    { cut: view(cCal([[219, 396], [249, 369], [284, 388], [306, 430], [268, 432], [224, 415]]), khz), m: M.hocico },
-    { cut: views(cCal, [oval(152, 290, 41, 43), oval(336, 306, 48, 43)], khz), m: M.ojera_2 },
-    { cut: views(cCal, [[[30, 333], [85, 326], [104, 318], [125, 328], [186, 322], [190, 247], [265, 160], [285, 90], [30, 90]], [[265, 160], [285, 90], [540, 90], [540, 345], [490, 348], [447, 373], [410, 363], [375, 345], [300, 330], [294, 258]]]), m: M.naranja }
-  ]));
-  ear(kh, cCal, [[72, 222], [68, 110], [78, 40], [100, 36], [140, 52], [215, 122], [190, 165], [105, 225]], [[94, 130, -0.04], [172, 136, 0.06], [104, 200, 0.06]],
-    [[78, 46], [92, 42], [184, 135], [104, 211], [80, 206]], khz + 0.12, M.naranja,
-    [{ cut: view(cCal([[78, 110], [80, 206], [104, 211], [92, 165]]), khz), m: M.rosa }], M.rosa_3);
-  ear(kh, cCal, [[365, 131], [410, 90], [490, 65], [515, 76], [516, 150], [496, 262], [465, 270], [400, 200]], [[440, 178, -0.06], [405, 112, 0.05], [474, 245, 0.06], [500, 90, 0.04]],
-    [[370, 142], [412, 98], [500, 70], [511, 90], [491, 238], [472, 256], [436, 182], [386, 166]], khz + 0.12, M.naranja, [], M.rosa_2);
-  [[[165, 372], [62, 345]], [[165, 380], [78, 362]], [[160, 386], [50, 415]], [[282, 390], [325, 394]], [[282, 398], [322, 405]], [[284, 404], [318, 420]]]
-    .forEach(([a, b]) => whisker(kh, cCal, a, b, khz + 0.64));
+  const calRules = [[M.naranja, near([[4.35, -1.05, 0.55, 0.38], [3.3, -1.2, 0.45, 0.28], [3.95, -0.9, 0.0, 0.5], [4.55, -1.6, 0.35, 0.3], [3.75, -0.45, 0.35, 0.3]])]];
+  const calBody = (geo, rules = calRules) => put(cal, tint(geo, M.gato_blanco, rules));
+  calBody(loft([[-2.02, 0.6, 0.55, 3.95, 0.3], [-1.75, 0.72, 0.66, 3.95, 0.32], [-1.4, 0.68, 0.62, 3.92, 0.4], [-1.0, 0.56, 0.54, 3.88, 0.5],
+    [-0.65, 0.44, 0.44, 3.84, 0.6], [-0.4, 0.34, 0.34, 3.8, 0.66], [-0.22, 0.18, 0.18, 3.78, 0.68]], 10));
+  calBody(limb([[3.82, -0.6, 0.64, 0.36], [3.74, -0.05, 0.9, 0.34]], 9, 0.3)); // cuello
+  for (const x of [3.64, 4.04]) {
+    calBody(limb([[x, -1.1, 0.92, 0.16], [x - 0.02, -1.88, 1.08, 0.14]], 7), []);
+    calBody(blob(0.18, 0.1, 0.22, 1, 0.01).translate(x - 0.02, -1.94, 1.13), []);
+  }
+  for (const [x, fx] of [[3.45, 3.2], [4.5, 4.58]]) {
+    calBody(blob(0.36, 0.42, 0.5, 1, 0.02).translate(x, -1.62, 0.45)); // muslos
+    calBody(blob(0.17, 0.09, 0.22, 1, 0.01).translate(fx, -1.95, 0.88), []);
+  }
+  calBody(limb([[3.95, -1.85, -0.1, 0.12], [4.5, -1.9, -0.05, 0.12], [4.85, -1.92, 0.35, 0.115], [4.8, -1.93, 0.8, 0.11], [4.45, -1.94, 1.05, 0.1], [4.1, -1.94, 1.12, 0.09]], 7, 0.6),
+    [[M.naranja, c => c.x < 4.62 && c.z > 0.92]]); // cola con la punta naranja
+  const kh = group('Cabeza', 0, 0, 0, cal);
+  catHead(kh, {
+    pos: [3.7, 0.22, 1.0], rot: [0.05, -0.3, 0.06], s: 0.7, skin: M.gato_blanco, white: M.gato_blanco, ring: M.ojera_2, ear: M.naranja, earIn: M.rosa,
+    rules: [[M.naranja, c => c.y > -0.12 && !(c.z > 0.4 && c.y < 0.55 && Math.abs(c.x) < 0.12 + (0.55 - c.y) * 0.3)]]
+  });
 
   // ---------- Final ----------
   Object.values(M).filter(m => /^(cielo|fijo)_/.test(m.name)).forEach(m => {
@@ -867,7 +887,7 @@ window.buildScene = function (THREE) {
     M[name].color.multiplyScalar(1 - k);
   }
   // Acerca la orientación de cada cara al frente para que el contraste entre caras sea como en la imagen
-  const ease = { Persona: 0.8, Gato_atigrado: 1.5, Gato_blanco_naranja: 1.5, Ventana: 0.5, Planta: 0.5 };
+  const ease = { Persona: 0.8, Gato_atigrado: 0.5, Gato_blanco_naranja: 0.5, Ventana: 0.5, Planta: 0.5 };
   for (const g of root.children) {
     const k = ease[g.name];
     if (k) g.traverse(o => {
@@ -889,10 +909,12 @@ window.buildScene = function (THREE) {
   const closer = new THREE.Matrix4().makeTranslation(CAM.x, CAM.y, CAM.z)
     .multiply(new THREE.Matrix4().makeScale(NEAR, NEAR, NEAR))
     .multiply(new THREE.Matrix4().makeTranslation(-CAM.x, -CAM.y, -CAM.z));
-  for (const g of [desk, lap, mug, cac, tab, cal]) {
+  // La laptop va más adelante que en la ilustración para que quede entera sobre la mesa
+  const forward = new THREE.Matrix4().makeTranslation(0, 0, LAP_FWD).multiply(closer);
+  for (const g of [desk, lap, mug, cac]) {
     const meshes = [], others = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); else others.push(o); });
-    meshes.forEach(o => o.geometry.applyMatrix4(closer.clone().multiply(o.matrixWorld)));
+    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : closer).clone().multiply(o.matrixWorld)));
     [...meshes, ...others].forEach(o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); });
   }
   // Punto de giro de cada objeto: centro de su base
