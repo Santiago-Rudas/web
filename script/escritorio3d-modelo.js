@@ -598,16 +598,29 @@ window.buildScene = function (THREE) {
 
   // ---------- Silla ----------
   const chair = group('Silla');
-  const ZC = -2.7;
+  const ZC = -3.0; // respaldo separado de la espalda
   put(chair, relief(
     cLap([[35, 1000], [35, 690], [60, 420], [85, 165], [125, 72], [260, 28], [390, 12], [630, 5], [830, 10], [960, 22], [1085, 68], [1112, 110], [1140, 250], [1188, 545], [1195, 1000]]),
     cLap([[85, 900, 0.16], [75, 600, 0.16], [112, 180, 0.16], [150, 95, 0.16], [400, 40, 0.16], [830, 36, 0.16], [1045, 85, 0.16], [1090, 160, 0.16], [1135, 600, 0.16], [1140, 900, 0.16]]),
     ZC, [[0.99, -0.14], [0.93, -0.3]]), M.cuero);
-  const seatZ = -2.05;
-  put(chair, paint(relief(
-    cLow([[60, -20], [40, 60], [40, 110], [56, 190], [100, 245], [180, 270], [1250, 272], [1330, 250], [1395, 190], [1410, 120], [1400, 50], [1370, -20]]),
-    cLow([[112, 100, 0.2], [112, 212, 0.18], [510, 108, 0.25], [520, 228, 0.22], [935, 228, 0.22], [950, 108, 0.25], [1338, 103, 0.2], [1335, 214, 0.18]]),
-    seatZ, [[1, -0.3], [0.96, -0.85], [0.86, -1.05]]), M.cuero_2, [{ f: p => p.z - seatZ + 0.001, m: M.cuero_frente, depth: 0 }]));
+  // Asiento acolchado y ancho, con espacio para las piernas (el respaldo va un poco más atrás que el torso)
+  {
+    const mx = 390 + 730.5 / 3.2, hipL = P(574, 840, -2.35).x, hipR = P(2 * mx - 574, 840, -2.35).x;
+    const cx = (hipL + hipR) / 2, hw = Math.abs(hipR - hipL) / 2 + 0.62, cz = -2.2, hd = 0.86;
+    const yt = -3.18, yb = yt - 0.32;
+    put(chair, loft([[yb, hw - 0.08, hd - 0.08, cx, cz], [yb + 0.06, hw, hd, cx, cz], [yt - 0.09, hw, hd, cx, cz], [yt - 0.02, hw - 0.05, hd - 0.05, cx, cz], [yt, hw - 0.14, hd - 0.14, cx, cz]], 40, 0.35), M.cuero_2);
+    // Mecanismo debajo del asiento y columna hasta la base de ruedas
+    const hub = P(616, 840, -2.45), colTop = P(616, 800, -2.45).y;
+    put(chair, loft([[yb - 0.16, 0.5, 0.42, hub.x, hub.z], [yb, 0.55, 0.46, hub.x, hub.z]], 16, 0.4), M.negro);
+    put(chair, loft([[colTop, 0.15, 0.15, hub.x, hub.z], [yb - 0.15, 0.15, 0.15, hub.x, hub.z]], 12), M.negro);
+    // Apoyabrazos en los bordes del asiento: soporte curvo y almohadilla
+    const padY = P(453, 641, -1.3).y - 0.05;
+    for (const sx of [-1, 1]) {
+      const x = cx + sx * (hw - 0.1);
+      put(chair, limb([[x, yt - 0.05, cz - 0.35, 0.07], [x, (yt + padY) / 2, cz - 0.25, 0.065], [x, padY - 0.06, cz - 0.1, 0.06]], 8), M.negro);
+      put(chair, loft([[padY - 0.05, 0.13, 0.5, x, cz - 0.05], [padY + 0.07, 0.13, 0.5, x, cz - 0.05]], 16, 0.4), M.apoyo);
+    }
+  }
   {
     const hub = P(616, 840, -2.45), y0 = FLOOR;
     put(chair, loft([[y0 + 0.2, 0.31, 0.31], [P(616, 800, -2.45).y, 0.28, 0.28]].map(([y, a, b]) => [y, a, b, hub.x, hub.z]), 12), M.negro);
@@ -621,12 +634,6 @@ window.buildScene = function (THREE) {
       put(chair, blob(0.13, 0.15, 0.13, 1, 0.01), M.negro, [hub.x + dx, y0 + 0.15, hub.z + dz]);
     });
   }
-  for (const [x0, x1] of [[436, 470], [751, 789]]) { // apoyabrazos
-    put(chair, plate([[x0 + 1, 641], [x1 - 1, 641], [x1, 643], [x1, 656], [x0, 656], [x0, 643]], -1.3, 1.0, 0.02), M.apoyo);
-    const a = P((x0 + x1) / 2, 656, -2.1), b = P((x0 + x1) / 2, 770, -2.5);
-    put(chair, limb([[a.x, a.y + 0.05, a.z, 0.09], [a.x, b.y, b.z, 0.09]], 6), M.negro);
-  }
-
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
@@ -985,12 +992,12 @@ window.buildScene = function (THREE) {
   halo.name = 'Halo_pantalla';
   halo.position.copy(glow).add(V(0, 0.05, -0.12));
   root.add(halo);
-  // La pantalla brilla parejo y de vez en cuando parpadea unos instantes; el reflejo en los lentes la sigue
+  // La pantalla brilla parejo y parpadea seguido, en ráfagas cortas; el reflejo en los lentes la sigue
   const flicker = t => {
     let f = 1 + 0.03 * Math.sin(t * 5.3);
-    for (const [period, offset] of [[7.3, 0], [11.9, 4.1]]) {
+    for (const [period, offset] of [[2.9, 0], [4.3, 1.4], [6.1, 3.2]]) {
       const b = (t + offset) % period;
-      if (b < 0.45) f *= Math.sin(b * 47) > 0.15 ? 1 : 0.3;
+      if (b < 0.35) f *= Math.sin(b * 70) > 0.1 ? 1 : 0.25;
     }
     return f;
   };
