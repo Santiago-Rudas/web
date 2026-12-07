@@ -4,7 +4,7 @@
   Muestra en la sección #escena3d el modelo de escritorio3d-modelo.js.
   De frente usa la misma cámara y la misma luz que la ilustración original (1152 x 922 px).
   Arrastrar gira la escena y un doble clic vuelve a la vista de frente.
-  El café bota vapor y la pantalla de la laptop parpadea de vez en cuando
+  La rama colgante de la planta se mece, el café bota vapor y la pantalla de la laptop parpadea de vez en cuando
   (se detiene si la escena no se ve o si el sistema pide reducir el movimiento).
   Funciona abriendo index.html con doble clic o desde un servidor (necesita internet para Three.js).
 */
@@ -38,14 +38,15 @@
     render.outputEncoding = THREE.sRGBEncoding;
     render.shadowMap.enabled = true;
     render.shadowMap.type = THREE.PCFSoftShadowMap;
-    render.shadowMap.autoUpdate = false; // lo que se mueve no da sombra: se calculan una sola vez
+    // Las sombras no se recalculan en cada cuadro: solo al inicio y, mientras hay animación, cada pocos cuadros
+    render.shadowMap.autoUpdate = false;
     render.shadowMap.needsUpdate = true;
 
     const escena = new THREE.Scene();
     escena.background = new THREE.Color(FONDO);
     const modelo = window.buildScene(THREE);
     escena.add(modelo);
-    const ambiente = modelo.userData.animar; // vapor y parpadeo de la pantalla
+    const ambiente = modelo.userData.animar; // rama de la planta, vapor y parpadeo de la pantalla
 
     /* ---------- Luz ---------- */
     const rgb = function (r, g, b) { return new THREE.Color().setRGB(r, g, b); };
@@ -108,7 +109,7 @@
     // El ambiente se mueve solo si la escena está en pantalla, la pestaña está visible
     // y el usuario no pidió reducir el movimiento. Si no, solo se dibuja cuando gira la cámara.
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let cuadro = 0, anterior = 0, enPantalla = true;
+    let cuadro = 0, anterior = 0, enPantalla = true, cuadros = 0;
     const vivo = function () { return !!ambiente && !quieto.matches && enPantalla && !document.hidden; };
 
     function paso(ahora) {
@@ -124,7 +125,10 @@
         vista.y = vista.destinoY;
       }
       const animado = vivo();
-      if (animado) ambiente(ahora / 1000);
+      if (animado) {
+        ambiente(ahora / 1000);
+        if (++cuadros % 4 === 0) render.shadowMap.needsUpdate = true; // la sombra de las hojas sigue a la rama
+      }
       dibujar();
       if (animado || falta >= 0.0005) cuadro = requestAnimationFrame(paso);
     }

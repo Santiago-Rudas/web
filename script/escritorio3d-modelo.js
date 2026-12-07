@@ -559,18 +559,26 @@ window.buildScene = function (THREE) {
       return V(x + Math.sin(a) * r * u, shelfY + y, pz + Math.cos(a) * r * u);
     })), V(x, shelfY, pz), V(x, shelfY + 0.6, pz)), M.maceta);
   }
+  // Pone una geometría hecha en coordenadas del mundo dentro de un grupo que ya está desplazado
+  const into = (parent, geo, m) => { const w = parent.getWorldPosition(V()); geo.translate(-w.x, -w.y, -w.z); return put(parent, geo, m); };
+  // Rama colgante: se mece desde donde sale de la maceta y cada hoja tiembla un poco
+  const rama = group('Rama', ...P(110, 250, WALL + 0.9).toArray(), plant), hanging = [];
   const leaf = (x, y, rx, ry, rot, z, m = M.hoja) => {
     const a = rot * Math.PI / 180, long = rx >= ry ? a : a + Math.PI / 2, L = Math.max(rx, ry);
     const tip = s => [x + Math.cos(long) * L * 0.5 * s, y + Math.sin(long) * L * 0.5 * s, 0.075];
-    put(plant, relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]), m);
+    const geo = relief(oval(x, y, rx, ry, a, 12), [tip(-1), [x + 0.1, y + 0.2, 0.1], tip(1)], z, [[0.96, -0.05]]);
+    if (y < 290) return put(plant, geo, m);
+    const c = P(x, y, z), h = group('Hoja', ...c.clone().sub(rama.position).toArray(), rama);
+    hanging.push(h);
+    into(h, geo, m);
   };
   [[54.5, 246, 0.6], [100, 237.6, 0.6], [58, 267, 0.62], [76, 263, 0.75], [113, 263, 0.7], [129, 259, 0.65]]
     .forEach(([x, y, z], i) => leaf(x, y, 15, 12, i * 35 - 40, WALL + z, M.hoja_2));
   [[47.6, 200, 22.5, 14, 18, 0.75], [80.7, 212, 9.5, 10, 0, 0.72], [112.6, 213, 21.5, 14, -5, 0.78], [34.5, 238.7, 23, 15, -15, 0.9], [78, 235, 17, 16, 0, 0.95],
    [142.8, 243.8, 26.5, 15.5, 10, 0.9], [37.8, 283, 20.5, 15, -45, 1.0], [98, 264.5, 14.5, 14.8, 0, 1.0], [160, 291.4, 25, 16, 45, 1.1], [124.6, 301, 18, 22, 8, 1.2],
    [154.4, 334, 15.5, 19, -8, 1.24], [136.3, 371, 16, 19, 0, 1.28], [145.4, 405.8, 18, 16.3, 0, 1.28]].forEach(([x, y, rx, ry, r, z]) => leaf(x, y, rx, ry, r, WALL + z));
-  const stem = pts => put(plant, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
-  stem([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]]);
+  const stem = (pts, parent = plant) => into(parent, tube(pts.map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
+  into(rama, tube([[78, 285, 0.6], [94, 255, 0.8], [110, 248, 0.88], [125, 258, 1.0], [136, 277, 1.1], [141, 300, 1.17], [142, 335, 1.2], [140, 360, 1.22], [144, 395, 1.24]].map(([x, y, z]) => [x, y, WALL + z, 2.1]), 6), M.tallo);
   [[47.6, 200, 0.72], [80.7, 212, 0.7], [112.6, 213, 0.75], [36, 239, 0.85], [78, 235, 0.9], [142, 245, 0.86], [39, 282, 0.92], [97, 262, 0.95]]
     .forEach(([x, y, z]) => stem([[80, 283, 0.6], [(80 + x) / 2, Math.min(272, (y + 283) / 2 - 4), (0.6 + z) / 2], [x, y, z]]));
 
@@ -622,6 +630,7 @@ window.buildScene = function (THREE) {
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
+  const LAP_FWD = 0.55; // cuánto se adelantan la laptop y las manos hacia el centro de la mesa
   put(man, paint(relief(
     cLap([[240, 140], [330, 95], [460, 45], [640, 30], [810, 45], [920, 90], [1030, 145], [1092, 280], [1145, 408], [1030, 447], [1000, 700], [960, 1100], [300, 1100], [262, 700], [232, 445], [95, 402], [180, 250]]),
     cLap([[290, 165, 0.25], [1003, 175, 0.28], [640, 135, 0.42], [500, 230, 0.5], [760, 200, 0.5], [640, 400, 0.6], [1035, 300, 0.25], [230, 310, 0.25], [420, 520, 0.5], [850, 520, 0.5], [640, 800, 0.5], [880, 330, 0.48], [390, 330, 0.48]]),
@@ -631,8 +640,9 @@ window.buildScene = function (THREE) {
   put(man, tube([[628, 452, ZT - 0.15, 36], [629, 430, ZT + 0.02, 37], [629, 395, ZH - 0.35, 37]], 9, 0), M.piel);
   for (const s of [-1, 1]) {
     const X = (r, l) => (s > 0 ? r : l);
-    put(man, tube([[X(760, 482), 546, ZT - 0.28, 18], [X(765, 475), 568, ZT - 0.02, 23], [X(764, 468), 604, -1.66, 25], [X(738, 490), 624, -1.2, 18.5], [X(700, 525), 637, -0.75, 13]], 7), M.piel_brazo);
-    const h = P(X(684, 541), 641, -0.6);
+    // Los codos salen un poco hacia afuera y adelante para que los brazos alcancen la laptop
+    put(man, tube([[X(762, 480), 546, ZT - 0.28, 18], [X(770, 470), 568, ZT - 0.02, 23], [X(778, 454), 604, -1.42, 24], [X(745, 483), 624, -0.85, 18.5], [X(700, 525), 637, -0.75 + LAP_FWD, 13]], 9), M.piel_brazo);
+    const h = P(X(684, 541), 641, -0.6 + LAP_FWD);
     put(man, blob(0.2, 0.1, 0.2, 1, 0.02), M.piel, [h.x, h.y, h.z], [0.15, -s * 0.4, 0]);
     for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
   }
@@ -641,10 +651,13 @@ window.buildScene = function (THREE) {
   const MX = 390 + 730.5 / 3.2, toe = zFloor(917);
   for (const s of [1, -1]) {
     const q = list => cLow(list).map(([x, y, z]) => [s > 0 ? x : 2 * MX - x, y, z]);
-    const LZ = toe - 0.82;
-    put(man, relief(q([[185, -45], [500, -45], [520, 220], [558, 378], [420, 360], [270, 376], [230, 220]]),
-      q([[300, 60, 0.2], [478, 60, 0.2], [330, 250, 0.22], [510, 250, 0.16], [340, 340, 0.18]]), LZ, [[1, -0.2], [0.82, -0.42]]), M.pantalon);
-    put(man, tube(q([[590, 0], [400, 10]]).map(([x, y], i) => [x, y, i ? LZ - 0.12 : ZT - 0.1, 22]), 8), M.pantalon);
+    // Pierna sentada con volumen: muslo horizontal sobre el asiento, rodilla y canilla que baja hasta la zapatilla
+    const px = (pix, z) => P(s > 0 ? pix : 2 * MX - pix, 840, z).x;
+    const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -1.25), -2.95, -1.25), ankle = V(px(508, -1.75), -4.3, -1.75);
+    const thigh = hip.clone().lerp(knee, 0.5).add(V(0, 0.04, 0)), shin = knee.clone().lerp(ankle, 0.5).add(V(0, 0, 0.04));
+    put(man, limb([[...hip.toArray(), 0.42], [...thigh.toArray(), 0.4], [...knee.clone().add(V(0, 0, -0.08)).toArray(), 0.36]], 9, 0.6), M.pantalon);
+    put(man, blob(0.37, 0.36, 0.38, 1, 0.02), M.pantalon, knee.toArray());
+    put(man, limb([[...knee.toArray(), 0.34], [...shin.toArray(), 0.3], [...ankle.toArray(), 0.29]], 9, 0.2), M.pantalon);
     const upper = relief(q([[183, 532, -0.35], [200, 470, -0.5], [268, 378, -0.8], [300, 356, -0.85], [380, 345, -0.85], [552, 364, -0.85], [571, 482, -0.5], [485, 531, -0.06], [340, 542, 0]]),
       q([[218, 528, -0.18], [300, 470, -0.2], [400, 475, -0.12], [440, 390, -0.55], [320, 385, -0.6], [500, 450, -0.35]]), toe, [[0.99, -0.35], [0.85, -0.6]]);
     put(man, paint(upper, M.zapato, [
@@ -894,10 +907,12 @@ window.buildScene = function (THREE) {
   const closer = new THREE.Matrix4().makeTranslation(CAM.x, CAM.y, CAM.z)
     .multiply(new THREE.Matrix4().makeScale(NEAR, NEAR, NEAR))
     .multiply(new THREE.Matrix4().makeTranslation(-CAM.x, -CAM.y, -CAM.z));
+  // La laptop va más hacia el centro de la mesa que en la ilustración
+  const forward = new THREE.Matrix4().makeTranslation(0, 0, LAP_FWD).multiply(closer);
   for (const g of [desk, lap, mug, cac, tab, cal]) {
     const meshes = [], others = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); else others.push(o); });
-    meshes.forEach(o => o.geometry.applyMatrix4(closer.clone().multiply(o.matrixWorld)));
+    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : closer).clone().multiply(o.matrixWorld)));
     [...meshes, ...others].forEach(o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); });
   }
   // Punto de giro de cada objeto: centro de su base
@@ -980,6 +995,10 @@ window.buildScene = function (THREE) {
     return f;
   };
   root.userData.animar = t => {
+    // Rama colgante de la planta: se mece despacio y cada hoja tiembla un poco
+    rama.rotation.z = 0.035 * Math.sin(t * 1.1);
+    rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
+    hanging.forEach((h, i) => { h.rotation.z = 0.09 * Math.sin(t * 1.9 + i * 1.7); h.rotation.x = 0.07 * Math.sin(t * 1.5 + i); });
     const f = flicker(t);
     screenLight.intensity = SCREEN * f;
     spill.intensity = SPILL * f;
