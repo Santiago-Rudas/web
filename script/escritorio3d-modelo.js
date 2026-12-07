@@ -882,12 +882,48 @@ window.buildScene = function (THREE) {
   for (const name of ['lente', 'lente_2', 'lente_3']) { M[name].roughness = 0.2; M[name].metalness = 0.25; }
   M.lente_2.emissive = new THREE.Color('#5f86d6'); M.lente_3.emissive = new THREE.Color('#5f86d6'); // brillo de la pantalla en los lentes
   M.lente.emissive = new THREE.Color('#1d2c4d');
+  // Sol brillante: no lo oscurece el cuarto, tiene un halo de luz alrededor y sus rayos giran despacio
+  M.sol.color = new THREE.Color(0); M.sol.emissive = new THREE.Color('#ffe066');
+  M.sol_2.color = new THREE.Color(0); M.sol_2.emissive = new THREE.Color('#ffb83d');
+  const sunC = P(1039.5, 122.3, WALL + 0.12), sunR = P(1081, 122.3, WALL + 0.12).x - sunC.x;
+  const rays = new THREE.Group();
+  rays.name = 'Rayos';
+  const sunL = sunC.clone().sub(W.position); // centro del sol dentro del grupo de la ventana (ya pivotado)
+  rays.position.copy(sunL);
+  W.children.filter(o => o.isMesh && (o.material === M.sol || o.material === M.sol_2)).forEach(o => {
+    o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.center.clone().add(o.position).distanceTo(sunL) < sunR * 0.5) return; // el disco no gira
+    o.geometry.translate(o.position.x - sunL.x, o.position.y - sunL.y, o.position.z - sunL.z);
+    o.position.set(0, 0, 0); W.remove(o); rays.add(o);
+  });
+  W.add(rays);
+  const haloTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,246,190,1)'); gr.addColorStop(0.3, 'rgba(255,226,120,0.75)');
+    gr.addColorStop(0.6, 'rgba(255,200,90,0.25)'); gr.addColorStop(1, 'rgba(255,190,80,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 256, 256);
+    const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; return tx;
+  })();
+  const haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: winClip, toneMapped: false });
+  haloMat.name = 'halo_sol';
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
+  halo.name = 'Halo_sol';
+  halo.position.copy(sunL).setZ(WALL + 0.058 - W.position.z); // detrás del sol y de los rayos, delante de las nubes
+  halo.scale.setScalar(sunR * 6.5);
+  halo.castShadow = halo.receiveShadow = false;
+  W.add(halo);
   const clouds0 = clouds.map(c => c.g.position.x);
   root.userData.animar = t => {
     // La pantalla parpadea muy poco, como cuando cambia lo que muestra, y su reflejo en los lentes la sigue
     const flicker = 1 + 0.07 * Math.sin(t * 5.3) + 0.04 * Math.sin(t * 13.1);
     screenLight.intensity = 4.6 * flicker;
     M.lente_2.emissiveIntensity = M.lente_3.emissiveIntensity = 0.9 * flicker;
+    // El sol late suave y sus rayos giran despacio
+    const pulse = 1 + 0.08 * Math.sin(t * 1.6);
+    halo.scale.setScalar(sunR * 6.5 * pulse);
+    haloMat.opacity = 0.85 + 0.15 * Math.sin(t * 1.6);
+    rays.rotation.z = -t * 0.15;
     // Hojas colgantes
     rama.rotation.z = 0.035 * Math.sin(t * 1.1);
     rama.rotation.x = 0.02 * Math.sin(t * 0.8 + 1);
