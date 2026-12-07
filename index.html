@@ -66,11 +66,9 @@
                 <div class="conten-btn-tool">
                     <div class="boton-tool perfil" id="" onclick="activarPerfil()"><ion-icon name="person-outline"></ion-icon></div>
                     <div class="boton-tool react" id="" onclick="activarReact()"><h2>React</h2></div>
-                    <div class="boton-tool html" id="" onclick="activarHtml()"><h2>HTML</h2></div>
-                    <div class="boton-tool css" id="" onclick="activarCss()"><h2>CSS</h2></div>
+                    <div class="boton-tool htmlcss" id="" onclick="activarHtmlCss()"><h2>HTML · CSS</h2></div>
                     <div class="boton-tool js" id="" onclick="activarJs()"><h2>Js</h2></div>
-                    <div class="boton-tool ai" id="" onclick="activarAi()"><h2>Ai</h2></div>
-                    <div class="boton-tool ps" id="" onclick="activarPs()"><h2>Ps</h2></div>
+                    <div class="boton-tool aips" id="" onclick="activarAiPs()"><h2>Ai · Ps</h2></div>
                 </div>
                 <div class="div-perfil" id="div-info-conten">
                   <p class="perfil-text" id="perfil-text">
@@ -91,6 +89,19 @@
             </div>
         </div>
     </div>
+
+
+    <!-- PROYECTOS: se llenan desde GitHub con script/proyectos.js (escribe tu usuario en data-github) -->
+    <section class="proyectos" id="proyectos" data-github="">
+        <div class="proyectos-encabezado">
+            <h2>Proyectos</h2>
+            <p>Una selección de mis trabajos en desarrollo web. Cada proyecto enlaza a su código en GitHub.</p>
+        </div>
+        <div class="proyectos-galeria" id="proyectos-galeria"></div>
+        <a class="proyectos-mas" id="proyectos-mas" href="#" target="_blank" rel="noopener" hidden>
+            <ion-icon name="logo-github"></ion-icon> Ver todos mis repositorios
+        </a>
+    </section>
 
 
     <div class="section2" id="section2">
@@ -282,6 +293,7 @@
 </body>
 
 <script src="main.js"></script><script src="script/popScript.js"></script>
+<script src="script/proyectos.js"></script>
 <script src="script/escritorio3d-modelo.js"></script>
 <script src="script/escritorio3d.js"></script>
 <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>

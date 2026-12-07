@@ -27,44 +27,45 @@ var textoPerfil = [
 var herramientas = {
     react: { img: 'react-color.svg', fondo: '#20232A', color: '#ffffff',
         texto: "Desarrollo interfaces con React basadas en componentes reutilizables, manejo de estado y rutas, cuidando que el diseño se traduzca fielmente a la pantalla. Conecto el front end con APIs propias construidas en Node.js y bases de datos SQL para crear aplicaciones completas." },
-    html: { img: 'html-color.png', fondo: '#E14F26', color: '#ffffff',
-        texto: "Escribo HTML semántico y accesible como base de cada proyecto. Una estructura bien pensada mejora el posicionamiento en buscadores, facilita el mantenimiento y garantiza que el contenido llegue a todos los usuarios." },
-    css: { img: 'css-color.png', fondo: '#1B73B8', color: '#ffffff',
-        texto: "Llevo mi experiencia en diseño al navegador con layouts en Flexbox y Grid, diseño responsive y animaciones cuidadas. Mi formación visual me permite respetar la tipografía, el color y el espaciado de cada marca en cualquier tamaño de pantalla." },
+    htmlcss: { img: ['html-color.png', 'css-color.png'], fondo: 'linear-gradient(135deg, #E14F26 0%, #1B73B8 60%)', color: '#ffffff',
+        texto: "Construyo la base de cada proyecto con HTML semántico y accesible, y llevo mi experiencia en diseño al navegador con CSS: layouts en Flexbox y Grid, diseño responsive y animaciones cuidadas. El resultado son sitios bien estructurados, fáciles de mantener y fieles a la tipografía, el color y el espaciado de cada marca." },
     js: { img: 'js-color.png', fondo: '#F2E529', color: '#0F0F11',
         texto: "JavaScript es el centro de mi trabajo, del navegador al servidor con Node.js. Integro herramientas de inteligencia artificial en el proceso de desarrollo para agilizar la escritura de código, las pruebas y la depuración, sin perder el control sobre la calidad del resultado." },
-    ai: { img: 'ai-color.png', fondo: '#F7941D', color: '#0F0F11',
-        texto: "Más de 9 años de experiencia en Adobe Illustrator creando logotipos, sistemas de identidad visual, ilustración vectorial, empaques y material publicitario. Preparo artes finales listos para producción, tanto para impresión de gran formato como para medios digitales." },
-    ps: { img: 'ps-color.png', fondo: '#001C34', color: '#ffffff',
-        texto: "Dominio de Adobe Photoshop en retoque fotográfico, fotomontaje y composición de piezas para publicidad, redes sociales y sitios web. Optimizo cada imagen según su destino final, equilibrando calidad visual y rendimiento." }
+    aips: { img: ['ai-color.png', 'ps-color.png'], fondo: 'linear-gradient(135deg, #F7941D 0%, #001C34 55%)', color: '#ffffff',
+        texto: "Más de 9 años de experiencia con Adobe Illustrator y Photoshop. En Illustrator creo logotipos, sistemas de identidad visual, ilustración vectorial y empaques; en Photoshop, retoque fotográfico, fotomontaje y piezas para publicidad, redes sociales y web. Preparo artes finales listos para producción, tanto para impresión como para medios digitales." }
 };
 
 function mostrarHerramienta(clave)
 {
     var h = herramientas[clave];
     divContent.innerHTML = '';
-    var imagen = document.createElement('img');
-    imagen.src = 'imagenes/logos-software/' + h.img;
-    imagen.alt = clave;
+    // Una o dos insignias (HTML · CSS y Ai · Ps van juntas)
+    var logos = document.createElement('div');
+    var archivos = [].concat(h.img);
+    logos.className = archivos.length > 1 ? 'logos-par dos' : 'logos-par';
+    archivos.forEach(function (archivo) {
+        var imagen = document.createElement('img');
+        imagen.src = 'imagenes/logos-software/' + archivo;
+        imagen.alt = archivo.split('-')[0].toUpperCase();
+        logos.appendChild(imagen);
+    });
     var texto = document.createElement('p');
     texto.textContent = h.texto;
     texto.style.color = h.color;
-    divPerfil.style.backgroundColor = h.fondo;
-    divContent.appendChild(imagen);
+    divPerfil.style.background = h.fondo;
+    divContent.appendChild(logos);
     divContent.appendChild(texto);
 }
 
-function activarAi() { mostrarHerramienta('ai'); }
-function activarPs() { mostrarHerramienta('ps'); }
 function activarReact() { mostrarHerramienta('react'); }
-function activarHtml() { mostrarHerramienta('html'); }
-function activarCss() { mostrarHerramienta('css'); }
+function activarHtmlCss() { mostrarHerramienta('htmlcss'); }
 function activarJs() { mostrarHerramienta('js'); }
+function activarAiPs() { mostrarHerramienta('aips'); }
 
 function activarPerfil()
 {
     divContent.innerHTML = '';
-    divPerfil.style.backgroundColor = '#0F0F11';
+    divPerfil.style.background = '#0F0F11';
     textoPerfil.forEach(function (t) {
         var p = document.createElement('p');
         p.textContent = t;
