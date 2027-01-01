@@ -1,74 +1,86 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Santiago Rudas</title>
+    <title>Rudas Studio · Diseño web de Santiago Rudas</title>
+    <meta name="description" content="Rudas Studio es el estudio de diseño web de Santiago Rudas. Diseño serio. Ideas no tanto.">
+    <meta name="theme-color" content="#0E0E0E">
+    <link rel="icon" type="image/svg+xml" href="imagenes/marca/icono.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@400;500;700;800&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="navigation-conten">
-        <div class="navigation">
-            <ul>
-                <li class="list active">
-                    <a href="#section1">
-                        <span class="icon"><ion-icon name="person-outline"></ion-icon></span>
-                        <span class="text">PROFILE</span>
-                    </a>
-                </li>
-                <li class="list">
-                    <a href="#section2">
-                        <span class="icon"><ion-icon name="color-palette-outline"></ion-icon></span>
-                        <span class="text">DESEÑO</span>
-                    </a>
-                </li>
-                <li class="list">
-                    <a href="#section3">
-                        <span class="icon"><ion-icon name="extension-puzzle-outline"></ion-icon></span>
-                        <span class="text">WEB DEV</span>
-                    </a>
-                </li>
-                <li class="list">
-                    <a href="#">
-                        <span class="icon"><ion-icon name="chatbubble-outline"></ion-icon></span>
-                        <span class="text">CONTACTO</span>
-                    </a>
-                </li>
-                <li class="list">
-                    <a href="#" id="btnAbrirredes">
-                        <span class="icon"><ion-icon name="share-social-outline" ></ion-icon></span>
-                        <span class="text">REDES</span>
-                    </a>
-                </li>
-                <div class="indicador"></div> 
-            </ul>
+        <nav class="navigation" aria-label="Menú principal">
+        <a class="logo" href="#inicio" aria-label="Rudas Studio, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ojo-abierto" cx="50" cy="50" r="33.5" stroke-width="33"/><path class="ojo-guino" d="M20 18 78 50 20 82" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="33.5" stroke-width="33"/></svg><span>Rudas</span></a>
+        <ul>
+            <li class="list">
+                <a href="#section1">
+                    <span class="icon"><ion-icon name="person-outline" aria-hidden="true"></ion-icon></span>
+                    <span class="text">Perfil</span>
+                </a>
+            </li>
+            <li class="list">
+                <a href="#proyectos">
+                    <span class="icon"><ion-icon name="extension-puzzle-outline" aria-hidden="true"></ion-icon></span>
+                    <span class="text">Proyectos</span>
+                </a>
+            </li>
+            <li class="list">
+                <a href="#section2">
+                    <span class="icon"><ion-icon name="color-palette-outline" aria-hidden="true"></ion-icon></span>
+                    <span class="text">Diseño</span>
+                </a>
+            </li>
+            <li class="list">
+                <a href="#contacto">
+                    <span class="icon"><ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon></span>
+                    <span class="text">Contacto</span>
+                </a>
+            </li>
+            <li class="list">
+                <button type="button" id="btnAbrirredes">
+                    <span class="icon"><ion-icon name="share-social-outline" aria-hidden="true"></ion-icon></span>
+                    <span class="text">Redes</span>
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    <header class="portada" id="inicio">
+        <div class="portada-texto">
+            <h1>Webs que se&nbsp;notan.</h1>
+            <p class="comentario">// Diseño serio. Ideas no tanto.</p>
+            <p>Diseño páginas web claras, rápidas y con un detalle que las hace distintas.</p>
+            <a class="boton-marca" href="#contacto">Hablemos →</a>
         </div>
-    </div> 
 
-
-    <!-- ESCENA 3D: el modelo está en script/escritorio3d-modelo.js y la vista en script/escritorio3d.js -->
+        <!-- ESCENA 3D: el modelo está en script/escritorio3d-modelo.js y la vista en script/escritorio3d.js -->
     <section class="escena3d" id="escena3d">
         <canvas role="img" aria-label="Escena 3D: Santiago trabaja en su laptop acompañado por dos gatos, uno de ellos toca un cactus"></canvas>
         <p class="escena3d-ayuda">Arrastra para girar la escena</p>
         <p class="escena3d-error">No se pudo cargar la escena 3D.</p>
     </section>
+    </header>
 
 
     <div class="section1" id="section1">
         <div class="perfil-contenedor">
             <div class="foto-perfil">
-                <img src="imagenes/fotoperfil.png" alt="">
-                <h1 class="nombre">SANTIAGO RUDAS</h1>
-                <h2>Diseñador Gráfico Senior</h2>
-                <h2>Desarrollador Web Junior</h2>
+                <img src="imagenes/fotoperfil.png" alt="Retrato de Santiago Rudas">
+                <h2 class="nombre">Santiago Rudas</h2>
+                <p>Diseñador Gráfico Senior</p>
+                <p>Desarrollador Web Junior</p>
             </div>
             <div class="info-perfil" id="div-perfil">
                 <div class="conten-btn-tool">
-                    <div class="boton-tool perfil" id="" onclick="activarPerfil()"><ion-icon name="person-outline"></ion-icon></div>
-                    <div class="boton-tool react" id="" onclick="activarReact()"><h2>React</h2></div>
-                    <div class="boton-tool htmlcss" id="" onclick="activarHtmlCss()"><h2>HTML · CSS</h2></div>
-                    <div class="boton-tool js" id="" onclick="activarJs()"><h2>Js</h2></div>
-                    <div class="boton-tool aips" id="" onclick="activarAiPs()"><h2>Ai · Ps</h2></div>
+                    <button type="button" class="boton-tool active" data-herramienta="perfil">Perfil</button>
+                    <button type="button" class="boton-tool" data-herramienta="react">React</button>
+                    <button type="button" class="boton-tool" data-herramienta="htmlcss">HTML · CSS</button>
+                    <button type="button" class="boton-tool" data-herramienta="js">JavaScript</button>
+                    <button type="button" class="boton-tool" data-herramienta="aips">Ai · Ps</button>
                 </div>
                 <div class="div-perfil" id="div-info-conten">
                   <p class="perfil-text" id="perfil-text">
@@ -94,7 +106,7 @@
     <!-- PROYECTOS: se llenan desde GitHub con script/proyectos.js (escribe tu usuario en data-github) -->
     <section class="proyectos" id="proyectos" data-github="">
         <div class="proyectos-encabezado">
-            <h2>Proyectos</h2>
+            <h2 class="titulo cursor">Proyectos</h2>
             <p>Una selección de mis trabajos en desarrollo web. Cada proyecto enlaza a su código en GitHub.</p>
         </div>
         <div class="proyectos-galeria" id="proyectos-galeria"></div>
@@ -105,7 +117,10 @@
 
 
     <div class="section2" id="section2">
-      <div class="raya-menu-section2"></div>
+      <div class="section2-encabezado">
+        <h2 class="titulo cursor">Diseño</h2>
+        <p>Marcas, piezas y campañas. Más de 9 años haciéndolas.</p>
+      </div>
         
             <div class="otros-logos">
                 <img src="imagenes/logos-rudas/climacool.png">
@@ -267,14 +282,21 @@
 
       </div>
 
-      
-              
 
+    <!-- CONTACTO Y PIE -->
+    <section class="contacto" id="contacto">
+        <h2 class="titulo cursor">Hablemos</h2>
+        <p>Cuéntame qué necesitas. Con una idea a medias ya podemos empezar.</p>
+        <a class="boton-marca tinta" href="https://wa.link/plnkhf" target="_blank" rel="noopener">Escríbeme por WhatsApp →</a>
+    </section>
 
-
-
-
-
+    <footer class="pie">
+        <div class="firma">
+            <div class="logo" role="img" aria-label="Rudas"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ojo-abierto" cx="50" cy="50" r="33.5" stroke-width="33"/><path class="ojo-guino" d="M20 18 78 50 20 82" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="33.5" stroke-width="33"/></svg><span>Rudas</span></div>
+            <p class="firma-descriptor">Studio · Diseño web</p>
+        </div>
+        <p class="comentario">// Diseño serio. Ideas no tanto.</p>
+    </footer>
 
 
 <div class="overlay-redes" id="overlay-redes">
@@ -283,7 +305,7 @@
     <div class="popup-img-redes">
       <a href="https://www.linkedin.com/in/santiagorudas" target="_blank"><img src="imagenes/Icons_linkeding.png"></a>
       <a href="https://github.com/Santiago-Rudas" target="_blank"><img src="imagenes/Icons_github-01.png"></a>
-      <a href="https://www.instagram.com/rudas_estudio/" target="_blank"><img src="imagenes/Icons_Instagram.png"></a>
+      <a href="https://www.instagram.com/rudas_studio/" target="_blank"><img src="imagenes/Icons_Instagram.png"></a>
       <a href="https://wa.link/plnkhf" target="_blank"><img src="imagenes/Icons_whatsapp.png"></a>
     </div>
   </div>

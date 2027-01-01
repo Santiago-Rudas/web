@@ -70,6 +70,7 @@
     // Alto de la ilustración que siempre se ve. Con 800 llega hasta debajo de la mesa y el modelo
     // se ve más grande en pantallas horizontales; con 922 siempre se ven también las zapatillas.
     const ALTO_VISIBLE = 800;
+    const PIE_MESA = 1015; // hasta aquí llegan las patas del escritorio: si hay espacio, se centra contándolas
     const INCLINACION = Math.atan((461 - 270) / 2500);
     const camara = new THREE.PerspectiveCamera(21, 1, 0.5, 150);
     // Al girar, la cámara también se acerca al centro de los objetos. De frente no cambia nada.
@@ -96,7 +97,7 @@
       // Escala: píxeles de pantalla por cada píxel de la ilustración.
       const escala = Math.min(ancho / W, util / ALTO_VISIBLE);
       // Si sobra alto (celular) se centra; si falta, solo se recorta lo que está debajo de la mesa.
-      const arriba = margen + Math.max(0, util - H * escala) / 2;
+      const arriba = margen + Math.max(0, util - PIE_MESA * escala) / 2;
       camara.aspect = ancho / alto;
       camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(alto / (2 * escala * DIST * 100)));
       render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
