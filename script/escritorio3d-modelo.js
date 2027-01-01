@@ -655,10 +655,62 @@ window.buildScene = function (THREE) {
     for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
   }
 
+  // Zapatilla de lona con volumen: la punta mira a +Z, el tobillo está en el origen y la suela en y = 0
+  // Secciones del corte, del talón a la punta: [z, medio ancho, alto]
+  const SHOE = [[-0.47, 0.17, 0.5], [-0.42, 0.25, 0.63], [-0.28, 0.315, 0.68], [0, 0.335, 0.69], [0.2, 0.34, 0.64], [0.4, 0.355, 0.52], [0.58, 0.365, 0.42], [0.74, 0.35, 0.365], [0.88, 0.29, 0.31], [0.97, 0.18, 0.24]];
+  const SOLE_Y = 0.15;
+  const shoeAt = z => {
+    const i = Math.max(1, SHOE.findIndex(r => r[0] >= z)), [a, b] = [SHOE[i - 1], SHOE[i]], t = (z - a[0]) / (b[0] - a[0]);
+    return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  };
+  // Punto sobre el corte: a = 0 es el centro del empeine y ±PI/2 los costados; off lo separa de la superficie
+  const onShoe = (z, a, off = 0) => {
+    const [w, h] = shoeAt(z);
+    return V((w + off) * spow(Math.sin(a), 0.8), SOLE_Y + (h - SOLE_Y + off) * spow(Math.cos(a), 0.8), z);
+  };
+  function sneaker(parent, place) {
+    const add = (o, m) => {
+      const g = put(parent, o, m);
+      g.traverse(c => { if (c.isMesh) c.geometry.applyMatrix4(place); });
+    };
+    // Suela: contorno del pie en planta, con la punta apenas levantada
+    const outline = [[0, 1.05], [0.17, 1.015], [0.31, 0.91], [0.385, 0.74], [0.395, 0.55], [0.37, 0.3], [0.355, 0.05], [0.355, -0.25], [0.3, -0.43], [0.17, -0.53], [0, -0.55]];
+    const foot = [...outline, ...outline.slice(1, -1).reverse().map(([x, z]) => [-x, z])];
+    const level = (k, y) => foot.map(([x, z]) => V(x * k, y + Math.max(0, z - 0.55) ** 2 * 0.22, 0.25 + (z - 0.25) * k));
+    const slab = (rows, m) => {
+      const mid = y => V(0, y, 0.25);
+      add(skin(rows.map(([k, y]) => level(k, y)), mid(rows[0][1]), mid(rows[rows.length - 1][1])), m);
+    };
+    slab([[0.95, 0], [0.985, 0.045]], M.zapato_2);
+    slab([[0.985, 0.045], [1, 0.07], [1, 0.17], [0.965, 0.2]], M.suela);
+    // Corte: empeine arqueado, con puntera de goma, lengüeta a la vista y refuerzo en el talón
+    const N = 12, rings = SHOE.map(([z]) => Array.from({ length: N + 1 }, (_, i) => onShoe(z, (i / N - 0.5) * Math.PI)));
+    const last = SHOE[SHOE.length - 1];
+    add(paint(skin(rings, V(0, 0.3, SHOE[0][0] - 0.03), V(0, 0.18, last[0] + 0.05)), M.zapato, [
+      { f: p => p.z - 0.7 - p.x * p.x * 0.9, m: M.suela },
+      { f: p => Math.min(0.1 - Math.abs(p.x), p.z - 0.14, p.y - 0.3), m: M.zapato_2 },
+      { f: p => -0.3 - p.z, m: M.zapato_2 }
+    ]));
+    // Cuello acolchado y lengüeta que asoma delante del tobillo
+    add(skin(Array.from({ length: 5 }, (_, k) => {
+      const a = k / 4 * Math.PI, r = 0.315 + Math.sin(a) * 0.045, y = 0.66 - Math.cos(a) * 0.05;
+      return Array.from({ length: 16 }, (_, i) => { const t = i / 16 * Math.PI * 2; return V(Math.sin(t) * r, y + Math.cos(t) * 0.02, -0.03 + Math.cos(t) * r); });
+    }), V(0, 0.61, -0.03), V(0, 0.7, -0.03)), M.zapato_2);
+    add(limb([[0, 0.6, 0.27, 0.1], [0, 0.72, 0.29, 0.11], [0, 0.8, 0.3, 0.09]], 8, 0.3).scale(1.25, 1, 1), M.zapato);
+    // Cordones: cuatro tiras que siguen el empeine, y el lazo
+    [0.27, 0.37, 0.47, 0.57].forEach(z => add(limb([-0.62, -0.32, 0, 0.32, 0.62].map(a => [...onShoe(z + Math.abs(a) * 0.03, a, 0.012).toArray(), 0.027]), 6), M.cordon));
+    const knot = onShoe(0.24, 0, 0.04);
+    add(blob(0.05, 0.04, 0.045, 1, 0.01).translate(...knot.toArray()), M.cordon);
+    for (const k of [-1, 1]) {
+      const at = ([z, a, r]) => [...onShoe(z, k * a, 0.035).toArray(), r];
+      add(limb([[0.24, 0.05, 0.02], [0.2, 0.3, 0.026], [0.23, 0.58, 0.028], [0.31, 0.66, 0.028], [0.33, 0.48, 0.026], [0.27, 0.1, 0.02]].map(at), 6), M.cordon);
+      add(limb([[0.25, 0.04, 0.02], [0.37, 0.2, 0.02], [0.47, 0.42, 0.018]].map(at), 6), M.cordon);
+    }
+  }
+
   // Piernas y zapatillas (la derecha es el reflejo de la izquierda, como en la imagen)
-  const MX = 390 + 730.5 / 3.2, toe = zFloor(917);
+  const MX = 390 + 730.5 / 3.2;
   for (const s of [1, -1]) {
-    const q = list => cLow(list).map(([x, y, z]) => [s > 0 ? x : 2 * MX - x, y, z]);
     // Pierna sentada con volumen: muslo horizontal sobre el asiento, rodilla y canilla que baja hasta la zapatilla
     const px = (pix, z) => P(s > 0 ? pix : 2 * MX - pix, 840, z).x;
     const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -1.25), -2.95, -1.25), ankle = V(px(508, -1.75), -4.3, -1.75);
@@ -666,15 +718,9 @@ window.buildScene = function (THREE) {
     put(man, limb([[...hip.toArray(), 0.42], [...thigh.toArray(), 0.4], [...knee.clone().add(V(0, 0, -0.08)).toArray(), 0.36]], 9, 0.6), M.pantalon);
     put(man, blob(0.37, 0.36, 0.38, 1, 0.02), M.pantalon, knee.toArray());
     put(man, limb([[...knee.toArray(), 0.34], [...shin.toArray(), 0.3], [...ankle.toArray(), 0.29]], 9, 0.2), M.pantalon);
-    const upper = relief(q([[183, 532, -0.35], [200, 470, -0.5], [268, 378, -0.8], [300, 356, -0.85], [380, 345, -0.85], [552, 364, -0.85], [571, 482, -0.5], [485, 531, -0.06], [340, 542, 0]]),
-      q([[218, 528, -0.18], [300, 470, -0.2], [400, 475, -0.12], [440, 390, -0.55], [320, 385, -0.6], [500, 450, -0.35]]), toe, [[0.99, -0.35], [0.85, -0.6]]);
-    put(man, paint(upper, M.zapato, [
-      { cut: [[[285, 378], [340, 360], [390, 366], [432, 384], [425, 398], [385, 381], [340, 376], [290, 391]], [[268, 403], [330, 388], [375, 392], [415, 408], [410, 424], [370, 408], [328, 405], [270, 419]], [[252, 430], [320, 414], [365, 419], [405, 434], [400, 448], [360, 436], [318, 431], [252, 441]]]
-        .flatMap(b => view(q(b), toe - 1)), m: M.cordon, toward: 0.05 },
-      { cut: view(q([[183, 535], [200, 470], [268, 378], [240, 440], [220, 500], [214, 535]]), toe - 1), m: M.zapato_2 }
-    ]));
-    const ground = cLow([[572, 540], [500, 574], [430, 597], [250, 602], [184, 590]]).map(p => zFloor(p[1]) - toe + 0.1);
-    put(man, relief(q([[180, 533, ground[4]], [340, 541, 0.12], [482, 530, ground[1]], [572, 480, ground[0]], [572, 540, ground[0]], [500, 574, ground[1]], [430, 597, ground[2]], [250, 602, ground[3]], [184, 590, ground[4]]]), [], toe, [[0.98, -0.8]]), M.suela);
+    // Ruedo del pantalón sobre la zapatilla, con la punta abierta hacia afuera
+    put(man, loft([[ankle.y - 0.06, 0.3, 0.3, ankle.x, ankle.z], [ankle.y - 0.04, 0.335, 0.335, ankle.x, ankle.z], [ankle.y + 0.1, 0.33, 0.33, ankle.x, ankle.z], [ankle.y + 0.12, 0.29, 0.29, ankle.x, ankle.z]], 14), M.pantalon);
+    sneaker(man, new THREE.Matrix4().makeTranslation(ankle.x, FLOOR, ankle.z + 0.03).multiply(new THREE.Matrix4().makeRotationY(-s * 0.62)));
   }
 
   // Cabeza
@@ -840,21 +886,39 @@ window.buildScene = function (THREE) {
   const kz = zDesk(674) - 0.35;
   put(cal, paint(relief(
     cCal([[135, 400], [430, 400], [455, 518], [520, 578], [560, 650], [605, 715], [636, 800], [640, 910], [615, 985], [520, 1020], [390, 1040], [180, 1035], [150, 960], [105, 832], [130, 800], [118, 730], [90, 625], [102, 570]]),
-    cCal([[232, 558, 0.42], [150, 640, 0.26], [342, 510, 0.38], [340, 640, 0.56], [242, 670, 0.5], [262, 770, 0.38], [385, 762, 0.48], [432, 655, 0.4], [458, 728, 0.38], [545, 822, 0.34], [515, 930, 0.36], [425, 912, 0.3], [225, 850, 0.14], [295, 900, 0.1], [505, 640, 0.22]]),
+    cCal([[232, 558, 0.42], [150, 640, 0.26], [342, 510, 0.38], [340, 640, 0.56], [242, 670, 0.5], [262, 770, 0.38], [385, 762, 0.48], [432, 655, 0.4], [458, 728, 0.38], [545, 822, 0.34], [515, 930, 0.36], [425, 912, 0.3], [225, 850, 0.36], [285, 930, 0.3], [505, 640, 0.22]]),
     kz, [[0.98, -0.2], [0.88, -0.42], [0.6, -0.54]]), M.gato_blanco, [
     { cut: views(cCal, [[[455, 515], [516, 568], [523, 650], [495, 716], [462, 723], [433, 662], [435, 620]], [[560, 652], [607, 703], [634, 780], [632, 805], [600, 819], [540, 762], [538, 738]], [[80, 560], [100, 572], [118, 650], [118, 742], [75, 650]]]), m: M.naranja }
   ]));
-  const part = (sil, inn, z, back = [[0.94, -0.24]]) => relief(cCal(sil), cCal(inn), z, back);
-  put(cal, part([[105, 832], [135, 808], [172, 880], [178, 975], [150, 962]], [[145, 890, 0.05]], kz + 0.42), M.gato_blanco);
-  put(cal, part([[160, 826], [225, 808], [258, 880], [264, 1002], [178, 1000], [170, 900]], [[236, 895, 0.07], [205, 960, 0.06]], kz + 0.58), M.gato_blanco_luz);
-  put(cal, part([[318, 772], [385, 760], [432, 770], [410, 900], [382, 1008], [296, 1008], [305, 880]], [[382, 800, 0.08], [366, 960, 0.08]], kz + 0.6), M.gato_blanco_luz);
-  put(cal, part([[118, 1000], [135, 965], [175, 958], [185, 990], [155, 1038], [125, 1036]], [[150, 990, 0.05]], kz + 0.45), M.gato_blanco);
-  put(cal, part([[150, 1030], [180, 988], [240, 985], [266, 1020], [250, 1062], [160, 1063]], [[195, 1015, 0.1], [235, 1015, 0.09]], kz + 0.68), M.gato_blanco_luz);
-  put(cal, part([[273, 1035], [310, 992], [372, 1000], [390, 1030], [375, 1070], [280, 1068]], [[318, 1020, 0.1], [355, 1022, 0.09]], kz + 0.7), M.gato_blanco_luz);
-  put(cal, part([[632, 905], [655, 935], [680, 990], [655, 1005], [612, 960]], [[645, 960, 0.06]], kz - 0.1), M.gato_blanco);
-  put(cal, paint(part([[385, 990], [455, 967], [540, 972], [560, 965], [650, 968], [663, 990], [660, 1045], [610, 1055], [540, 1062], [490, 1065], [430, 1050], [385, 1046]], [[460, 1010, 0.14], [550, 1010, 0.16], [630, 1008, 0.12]], kz + 0.5), M.gato_blanco_luz, [
-    { cut: views(cCal, [[[538, 950], [690, 950], [690, 1080], [534, 1080], [552, 1012]]]), m: M.naranja }
-  ]));
+  // Patas de una sola pieza: nacen dentro del cuerpo y bajan sin cortes hasta los dedos.
+  // Filas de abajo hacia arriba: [alto sobre la mesa, rx, rz, corrimiento en x, z]
+  const at = (x, y, z) => { const [q] = cCal([[x, y]]); return P(q[0], q[1], z); };
+  const leg = (x, rows, n = 12, e = 0.85) => {
+    const cx = at(x, 1040, kz + 0.4).x;
+    put(cal, loft(rows.map(([h, rx, rz, dx, z]) => [TOP + h, rx, rz, cx + dx, kz + z]), n, e), M.gato_blanco);
+  };
+  const toes = (x, z, h, w) => [-1, 1].forEach(k => {
+    const cx = at(x, 1040, kz + 0.4).x + k * w;
+    put(cal, limb([[cx, TOP + h, kz + z - 0.045, 0.011], [cx, TOP + h * 0.62, kz + z + 0.012, 0.012], [cx, TOP + 0.03, kz + z + 0.012, 0.01]], 5), M.hocico);
+  });
+  const front = (x, lean) => {
+    leg(x, [[0, 0.165, 0.21, 0, 0.5], [0.06, 0.185, 0.235, 0, 0.5], [0.13, 0.175, 0.215, 0, 0.48], [0.2, 0.145, 0.165, 0, 0.43], [0.3, 0.13, 0.145, lean * 0.15, 0.39],
+      [0.48, 0.15, 0.165, lean * 0.4, 0.345], [0.66, 0.185, 0.19, lean * 0.7, 0.27], [0.84, 0.21, 0.2, lean, 0.17], [1, 0.2, 0.18, lean, 0.05]]);
+    toes(x, 0.725, 0.12, 0.06);
+  };
+  front(208, 0.03);
+  front(338, 0.02);
+  // Pata trasera: el muslo redondeado sale del costado y termina en el pie apoyado
+  leg(500, [[0, 0.3, 0.2, 0.02, 0.3], [0.1, 0.38, 0.28, 0.04, 0.26], [0.3, 0.42, 0.34, 0.06, 0.2], [0.5, 0.39, 0.32, 0.07, 0.13], [0.7, 0.3, 0.26, 0.08, 0.05], [0.84, 0.16, 0.16, 0.08, -0.04]], 14, 0.95);
+  leg(452, [[0, 0.16, 0.25, 0, 0.5], [0.06, 0.18, 0.27, 0, 0.5], [0.13, 0.165, 0.25, 0, 0.47], [0.2, 0.12, 0.2, 0.02, 0.4], [0.24, 0.05, 0.1, 0.03, 0.34]]);
+  toes(452, 0.755, 0.12, 0.055);
+  // La otra pata trasera asoma apenas por detrás
+  leg(140, [[0, 0.13, 0.2, 0, 0.28], [0.06, 0.145, 0.22, 0, 0.28], [0.14, 0.14, 0.2, 0.01, 0.25], [0.28, 0.15, 0.2, 0.05, 0.16], [0.48, 0.14, 0.2, 0.09, 0.08], [0.62, 0.07, 0.1, 0.12, 0.04]]);
+  // Cola: nace en la parte de atrás del cuerpo, rodea la cadera y descansa sobre la mesa
+  const tail = [[600, -0.3, 0.16, 0.13], [660, -0.22, 0.13, 0.13], [690, 0, 0.125, 0.125], [672, 0.24, 0.12, 0.12], [620, 0.42, 0.115, 0.115], [565, 0.54, 0.1, 0.1], [528, 0.6, 0.075, 0.075]]
+    .map(([x, z, h, r]) => [at(x, 1040, kz + z).x, TOP + h, kz + z, r]);
+  const tip = at(575, 1040, kz + 0.5).x;
+  put(cal, paint(limb(tail, 9, 0.6), M.naranja, [{ f: p => Math.min(tip - p.x, p.z - kz - 0.3), m: M.gato_blanco }]));
   const kh = group('Cabeza', 0, 0, 0, cal), khz = kz + 0.5;
   const kSil = [[75, 212], [105, 190], [185, 132], [280, 115], [365, 130], [440, 190], [488, 245], [493, 345], [485, 385], [440, 440], [380, 480], [320, 495], [250, 492], [180, 470], [110, 425], [70, 380], [55, 320], [65, 260]];
   const calZ = dome(kSil, 0.48, 2.8, [[232, 385, 75, 0.12]]);
