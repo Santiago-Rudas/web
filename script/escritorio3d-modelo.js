@@ -482,8 +482,8 @@ window.buildScene = function (THREE) {
     { cut: [...view([[-900, 850], [205.5, 850], [205.5, 862], [235, 874], [239, 877.6], [233, 878.5], [280, 886], [60, 886], [-900, 883]]),
       ...view([[277, 868.5], [309, 875.5], [279, 874.5]]),
       ...view([[640, 850], [2100, 850], [2100, 1900], [1109, 1900], [1109, 925], [991, 904], [920, 895], [916.6, 891.4], [884, 887], [640, 885]]),
-      ...view([[-9000, 985], [20, 985], [1109, 985], [9000, 985], [9000, 30000], [-9000, 30000]])], m: M.fijo_piso },
-    ...Array.from({ length: 20 }, (_, k) => ({ cut: view(oval(618, 915, 170 + k * 10.4, 16 + k * 2.2, 0, 28)), m: M['fijo_piso_' + k] }))
+      ...view([[-9000, 1018], [20, 1018], [1109, 1018], [9000, 1018], [9000, 30000], [-9000, 30000]])], m: M.fijo_piso },
+    ...Array.from({ length: 20 }, (_, k) => ({ cut: view(oval(618, 924, 170 + k * 10.4, 16 + k * 2.2, 0, 28)), m: M['fijo_piso_' + k] }))
   ]));
 
   // ---------- Cuadros ----------
@@ -583,7 +583,8 @@ window.buildScene = function (THREE) {
     .forEach(([x, y, z]) => stem([[80, 283, 0.6], [(80 + x) / 2, Math.min(272, (y + 283) / 2 - 4), (0.6 + z) / 2], [x, y, z]]));
 
   // ---------- Escritorio ----------
-  const NEAR = 0.965, FD = CAM.y + (FLOOR - CAM.y) / NEAR; // FD: las patas siguen llegando al piso después de escalar
+  // NEAR acerca a la cámara el escritorio y lo que lleva encima: de frente se ve igual, pero queda separado de la persona
+  const NEAR = 0.92, FD = CAM.y + (FLOOR - CAM.y) / NEAR; // FD: las patas siguen llegando al piso después de escalar
   const desk = group('Escritorio');
   const dl = P(20, 697, ZF).x, dr = P(1136, 697, ZF).x, dh = TOP - P(576, 748, ZF).y, mid = (ZF + ZB) / 2;
   put(desk, plate([[28, 697], [1128, 697], [1136, 705], [1136, 739], [1126, 748], [31, 748], [20, 739], [20, 705]], ZF, ZF - ZB, 0.012), M.mesa);
@@ -638,7 +639,8 @@ window.buildScene = function (THREE) {
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
-  const LAP_FWD = 0.55; // cuánto se adelantan la laptop y las manos hacia el centro de la mesa
+  const LAP_FWD = 0.45; // cuánto se adelanta la laptop hacia el centro de la mesa
+  const HAND_FWD = 1.5; // cuánto se adelantan las manos para alcanzarla
   put(man, paint(relief(
     cLap([[240, 140], [330, 95], [460, 45], [640, 30], [810, 45], [920, 90], [1030, 145], [1092, 280], [1145, 408], [1030, 447], [1000, 700], [960, 1100], [300, 1100], [262, 700], [232, 445], [95, 402], [180, 250]]),
     cLap([[290, 165, 0.25], [1003, 175, 0.28], [640, 135, 0.42], [500, 230, 0.5], [760, 200, 0.5], [640, 400, 0.6], [1035, 300, 0.25], [230, 310, 0.25], [420, 520, 0.5], [850, 520, 0.5], [640, 800, 0.5], [880, 330, 0.48], [390, 330, 0.48]]),
@@ -649,8 +651,8 @@ window.buildScene = function (THREE) {
   for (const s of [-1, 1]) {
     const X = (r, l) => (s > 0 ? r : l);
     // Los codos salen un poco hacia afuera y adelante para que los brazos alcancen la laptop
-    put(man, tube([[X(762, 480), 546, ZT - 0.28, 18], [X(770, 470), 568, ZT - 0.02, 23], [X(778, 454), 604, -1.42, 24], [X(745, 483), 624, -0.85, 18.5], [X(700, 525), 637, -0.75 + LAP_FWD, 13]], 9), M.piel_brazo);
-    const h = P(X(684, 541), 641, -0.6 + LAP_FWD);
+    put(man, tube([[X(762, 480), 546, ZT - 0.28, 18], [X(770, 470), 568, ZT - 0.02, 23], [X(778, 454), 604, -1.05, 24], [X(745, 483), 624, -0.2, 18.5], [X(700, 525), 637, -0.75 + HAND_FWD, 13]], 9), M.piel_brazo);
+    const h = P(X(684, 541), 641, -0.6 + HAND_FWD);
     put(man, blob(0.2, 0.1, 0.2, 1, 0.02), M.piel, [h.x, h.y, h.z], [0.15, -s * 0.4, 0]);
     for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
   }
@@ -711,9 +713,9 @@ window.buildScene = function (THREE) {
   // Piernas y zapatillas (la derecha es el reflejo de la izquierda, como en la imagen)
   const MX = 390 + 730.5 / 3.2;
   for (const s of [1, -1]) {
-    // Pierna sentada con volumen: muslo horizontal sobre el asiento, rodilla y canilla que baja hasta la zapatilla
+    // Pierna sentada con volumen: muslo horizontal que sale del asiento, rodilla adelante y canilla que baja hasta la zapatilla
     const px = (pix, z) => P(s > 0 ? pix : 2 * MX - pix, 840, z).x;
-    const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -1.25), -2.95, -1.25), ankle = V(px(508, -1.75), -4.3, -1.75);
+    const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -0.6), -2.92, -0.6), ankle = V(px(508, -0.45), -4.3, -0.45);
     const thigh = hip.clone().lerp(knee, 0.5).add(V(0, 0.04, 0)), shin = knee.clone().lerp(ankle, 0.5).add(V(0, 0, 0.04));
     put(man, limb([[...hip.toArray(), 0.42], [...thigh.toArray(), 0.4], [...knee.clone().add(V(0, 0, -0.08)).toArray(), 0.36]], 9, 0.6), M.pantalon);
     put(man, blob(0.37, 0.36, 0.38, 1, 0.02), M.pantalon, knee.toArray());
@@ -1026,8 +1028,8 @@ window.buildScene = function (THREE) {
   lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
   const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
   const face = new THREE.Box3().setFromObject(head).getCenter(V());
-  const SCREEN = 9;
-  const screenLight = new THREE.SpotLight(new THREE.Color('#3d84ff'), SCREEN, 4.3, 0.5, 0.9, 1.2);
+  const SCREEN = 6.5;
+  const screenLight = new THREE.SpotLight(new THREE.Color('#3d84ff'), SCREEN, 5.4, 0.5, 0.9, 1.2);
   screenLight.name = 'Luz_pantalla';
   screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
   screenLight.target.position.copy(face);
