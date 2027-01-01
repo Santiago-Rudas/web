@@ -2,7 +2,8 @@
   ESCRITORIO 3D DE LA PORTADA
   ---------------------------
   Muestra en la sección #escena3d el modelo de escritorio3d-modelo.js.
-  De frente usa la misma cámara y la misma luz que la ilustración original (1152 x 922 px).
+  De frente usa la misma cámara que la ilustración original (1152 x 922 px), con luz de habitación real:
+  sol cálido que hace sombras, claridad que rebota en las paredes y el brillo tenue de la pantalla.
   Arrastrar gira la escena y un doble clic vuelve a la vista de frente.
   La rama colgante de la planta se mece, el café bota vapor y la pantalla de la laptop parpadea de vez en cuando
   (se detiene si la escena no se ve o si el sistema pide reducir el movimiento).
@@ -33,9 +34,11 @@
 
   function iniciar(THREE) {
     /* ---------- Render ---------- */
-    const FONDO = '#a79f9f'; // el color de la pared con el cuarto en penumbra
+    const FONDO = '#8d8074'; // el color de la pared en sombra
     const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
     render.outputEncoding = THREE.sRGBEncoding;
+    render.toneMapping = THREE.ACESFilmicToneMapping; // las luces fuertes se suavizan como en una foto
+    render.toneMappingExposure = 0.72;
     render.shadowMap.enabled = true;
     render.shadowMap.type = THREE.PCFSoftShadowMap;
     // Las sombras no se recalculan en cada cuadro: solo al inicio y, mientras hay animación, cada pocos cuadros
@@ -49,21 +52,45 @@
     const ambiente = modelo.userData.animar; // rama de la planta, vapor y parpadeo de la pantalla
 
     /* ---------- Luz ---------- */
-    const rgb = function (r, g, b) { return new THREE.Color().setRGB(r, g, b); };
-    // Cuarto en penumbra: estas dos luces bajan a la mitad (el modelo baja igual sus colores fijos)
-    // para que resalte la luz neón de la pantalla, que viene en el modelo
-    escena.add(new THREE.HemisphereLight(rgb(0.27, 0.32, 0.49), rgb(0.19, 0.23, 0.38), 0.5));
-    const sol = new THREE.DirectionalLight(rgb(1, 0.94, 0.73), 0.72);
-    sol.target.position.set(0, -0.5, -1);
-    sol.position.set(0.86, 1.33, 1).normalize().multiplyScalar(20).add(sol.target.position);
+    // Luz de una habitación real: un entorno con ventanales, techo y paredes da la claridad que rebota
+    // por todas partes, y el sol de la tarde entra por delante a la derecha y hace las sombras.
+    (function () {
+      const cuarto = new THREE.Scene();
+      const panel = function (color, fuerza, ancho, alto, x, y, z) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(color).convertSRGBToLinear().multiplyScalar(fuerza), side: THREE.DoubleSide }));
+        m.position.set(x, y, z);
+        m.lookAt(0, 0, 0);
+        cuarto.add(m);
+      };
+      const lado = function (color, fuerza) {
+        return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).convertSRGBToLinear().multiplyScalar(fuerza), side: THREE.BackSide });
+      };
+      // derecha, izquierda, techo, piso, frente, fondo
+      cuarto.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), [
+        lado('#e6d8cc', 0.34), lado('#c3c4d2', 0.16), lado('#f0e8e4', 0.4), lado('#9c7458', 0.2), lado('#cfc8c8', 0.22), lado('#c4bfc6', 0.2)]));
+      panel('#fff1dc', 7, 6, 5, 7.5, 2.5, 7); // ventanal por donde entra el sol
+      panel('#bcd8ff', 3, 4, 5, 6, 2, -9.4); // la ventana que se ve al fondo
+      panel('#cfe0ff', 1.4, 4, 5, -9.4, 2, 4); // claridad fría del otro lado
+      const pm = new THREE.PMREMGenerator(render);
+      escena.environment = pm.fromScene(cuarto, 0.03).texture;
+      pm.dispose();
+    })();
+    const sol = new THREE.SpotLight(new THREE.Color('#ffdab4').convertSRGBToLinear(), 3.6, 0, 0.4, 1, 0);
+    sol.target.position.set(0, -0.5, -0.5);
+    sol.position.set(0.95, 1.05, 1.1).normalize().multiplyScalar(20).add(sol.target.position);
     sol.castShadow = true;
-    const sombra = window.matchMedia('(max-width: 767px)').matches ? 2048 : 4096;
-    sol.shadow.mapSize.set(sombra, sombra);
-    Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 45 });
-    sol.shadow.bias = -0.0004;
-    sol.shadow.normalBias = 0.012;
-    sol.shadow.radius = 1.5;
+    const celular = window.matchMedia('(max-width: 767px)').matches;
+    sol.shadow.mapSize.set(celular ? 1536 : 2560, celular ? 1536 : 2560);
+    Object.assign(sol.shadow.camera, { near: 8, far: 40 });
+    sol.shadow.bias = -0.0006;
+    sol.shadow.normalBias = 0.03;
+    sol.shadow.radius = 3;
     escena.add(sol, sol.target);
+    // Borde de luz fría que llega desde la ventana del fondo
+    const cielo = new THREE.DirectionalLight(new THREE.Color('#a9ccff').convertSRGBToLinear(), 0.7);
+    cielo.position.set(5, 4, -7);
+    escena.add(cielo);
 
     /* ---------- Cámara y encuadre ---------- */
     const DIST = 25, W = 1152, H = 922; // tamaño de la ilustración original
@@ -128,7 +155,7 @@
       const animado = vivo();
       if (animado) {
         ambiente(ahora / 1000);
-        if (++cuadros % 4 === 0) render.shadowMap.needsUpdate = true; // la sombra de las hojas sigue a la rama
+        if (++cuadros % (celular ? 10 : 4) === 0) render.shadowMap.needsUpdate = true; // la sombra de las hojas sigue a la rama
       }
       dibujar();
       if (animado || falta >= 0.0005) cuadro = requestAnimationFrame(paso);
