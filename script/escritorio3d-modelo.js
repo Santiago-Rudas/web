@@ -475,15 +475,13 @@ window.buildScene = function (THREE) {
     return view([[616, y0], [616, y1], [at(y1), y1], ...edge.filter(p => p[1] > y0 && p[1] < y1).reverse(), [at(y0), y0]]);
   };
   put(room, paint(quad(V(-xw, FLOOR, WALL), V(xw, FLOOR, WALL), V(xw, ySplit, WALL), V(-xw, ySplit, WALL)), M.fijo_pared, [
-    { cut: view([[220, 744], [228, 774.5], [251, 780], [236, 744]]), m: M.fijo_pared },
     ...Array.from({ length: 10 }, (_, k) => ({ cut: under(741 + k * 12.2, 741 + (k + 1) * 12.2), m: M['fijo_sombra_' + k] }))
   ]));
   put(room, paint(quad(V(-xw, FLOOR, zf), V(xw, FLOOR, zf), V(xw, FLOOR, WALL), V(-xw, FLOOR, WALL)), M.fijo_piso_sombra, [
     { cut: [...view([[-900, 850], [205.5, 850], [205.5, 862], [235, 874], [239, 877.6], [233, 878.5], [280, 886], [60, 886], [-900, 883]]),
-      ...view([[277, 868.5], [309, 875.5], [279, 874.5]]),
       ...view([[640, 850], [2100, 850], [2100, 1900], [1109, 1900], [1109, 925], [991, 904], [920, 895], [916.6, 891.4], [884, 887], [640, 885]]),
       ...view([[-9000, 1018], [20, 1018], [1109, 1018], [9000, 1018], [9000, 30000], [-9000, 30000]])], m: M.fijo_piso },
-    ...Array.from({ length: 20 }, (_, k) => ({ cut: view(oval(618, 924, 170 + k * 10.4, 16 + k * 2.2, 0, 28)), m: M['fijo_piso_' + k] }))
+    ...Array.from({ length: 20 }, (_, k) => ({ cut: view(oval(618, 932, 170 + k * 10.4, 16 + k * 2.2, 0, 28)), m: M['fijo_piso_' + k] }))
   ]));
 
   // ---------- Cuadros ----------
@@ -594,16 +592,14 @@ window.buildScene = function (THREE) {
     put(desk, box(x1 - x0, h + 0.1, ZF - ZB - 0.34, 0), M.mesa_3, [(x0 + x1) / 2, FD + h / 2 + 0.05, mid - 0.11]);
     const right = a > 576, x = right ? x0 - 0.004 : x1 + 0.004, z0 = ZB + 0.06, z1 = ZF - 0.28, y1 = TOP - dh;
     const side = right ? [V(x, FD, z0), V(x, FD, z1), V(x, y1, z1), V(x, y1, z0)] : [V(x, FD, z1), V(x, FD, z0), V(x, y1, z0), V(x, y1, z1)];
-    put(desk, paint(fromTris([[side[0], side[1], side[2]], [side[0], side[2], side[3]]]), M.fijo_pata, right ? [] : [{ cut: view([[110, 787], [125.5, 787], [146, 935], [110, 935]]), m: M.fijo_pata_luz }]));
+    put(desk, paint(fromTris([[side[0], side[1], side[2]], [side[0], side[2], side[3]]]), M.fijo_pata, []));
   }
 
   // ---------- Silla ----------
   const chair = group('Silla');
-  const ZC = -3.0; // respaldo separado de la espalda
-  const respaldo = put(chair, relief(
-    cLap([[35, 1000], [35, 690], [60, 420], [85, 165], [125, 72], [260, 28], [390, 12], [630, 5], [830, 10], [960, 22], [1085, 68], [1112, 110], [1140, 250], [1188, 545], [1195, 1000]]),
-    cLap([[85, 900, 0.16], [75, 600, 0.16], [112, 180, 0.16], [150, 95, 0.16], [400, 40, 0.16], [830, 36, 0.16], [1045, 85, 0.16], [1090, 160, 0.16], [1135, 600, 0.16], [1140, 900, 0.16]]),
-    ZC, [[0.99, -0.14], [0.93, -0.3]]), M.cuero);
+  // Respaldo: un solo cojín con bordes redondeados, un poco inclinado hacia atrás
+  const respaldo = put(chair, loft([[-3.28, 1.75, 0.07, -2.96], [-3.2, 1.92, 0.16, -2.96], [-2.9, 2.02, 0.21, -2.95], [-2.1, 2.05, 0.23, -2.95], [-1.2, 1.97, 0.23, -2.98], [-0.5, 1.84, 0.21, -3.02],
+    [-0.08, 1.68, 0.18, -3.05], [0.12, 1.5, 0.12, -3.07], [0.2, 1.3, 0.05, -3.08]].map(([y, rx, rz, z]) => [y, rx, rz, 0.525, z]), 36, 0.5), M.cuero);
   // Asiento acolchado y ancho, con espacio para las piernas (el respaldo va un poco más atrás que el torso)
   {
     // Tan ancho como el respaldo, medido a la altura donde el respaldo es más ancho
@@ -626,35 +622,49 @@ window.buildScene = function (THREE) {
   {
     const hub = P(616, 840, -2.45), y0 = FLOOR;
     put(chair, loft([[y0 + 0.2, 0.31, 0.31], [P(616, 800, -2.45).y, 0.28, 0.28]].map(([y, a, b]) => [y, a, b, hub.x, hub.z]), 12), M.negro);
-    put(chair, relief(cLow([[150, 440], [400, 425], [560, 402], [640, 396], [815, 396], [905, 402], [1060, 425], [1310, 440], [1310, 515], [905, 524], [730, 514], [560, 524], [150, 515]]), [], -2.1, [[0.97, -0.55]]), M.negro);
-    const wz = zFloor(901);
-    for (const m of [0, 1]) put(chair, relief(
-      cLow([[104, 547], [108, 505], [122, 460], [150, 433], [205, 426], [262, 432], [275, 545]]).map(([x, y]) => [m ? 2 * (390 + 722 / 3.2) - x : x, y, 0]),
-      cLow([[150, 500, 0.1], [200, 480, 0.12]]).map(([x, y, z]) => [m ? 2 * (390 + 722 / 3.2) - x : x, y, z]), wz, [[0.95, -0.35], [0.6, -0.6]]), M.negro);
-    [[-1.0, -0.5], [1.0, -0.5]].forEach(([dx, dz]) => {
-      put(chair, limb([[hub.x, y0 + 0.28, hub.z, 0.17], [hub.x + dx, y0 + 0.2, hub.z + dz, 0.12]], 8), M.negro);
-      put(chair, blob(0.13, 0.15, 0.13, 1, 0.01), M.negro, [hub.x + dx, y0 + 0.15, hub.z + dz]);
-    });
+    // Base de cinco brazos con sus ruedas
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI + k / 5 * Math.PI * 2, R = 1.45, x = hub.x + Math.sin(a) * R, z = hub.z + Math.cos(a) * R;
+      put(chair, limb([[hub.x, y0 + 0.36, hub.z, 0.16], [(hub.x + x) / 2, y0 + 0.36, (hub.z + z) / 2, 0.125], [x, y0 + 0.3, z, 0.09]], 8), M.negro);
+      for (const d of [-0.065, 0.065]) {
+        const w = flat(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 12).rotateZ(Math.PI / 2).translate(d, 0, 0));
+        put(chair, w, M.apoyo, [x, y0 + 0.15, z], [0, a + 0.5, 0]);
+      }
+    }
   }
   // ---------- Persona ----------
   const man = group('Persona');
   const ZT = -2.0, ZH = -1.5;
   const LAP_FWD = 0.45; // cuánto se adelanta la laptop hacia el centro de la mesa
-  const HAND_FWD = 1.5; // cuánto se adelantan las manos para alcanzarla
-  put(man, paint(relief(
-    cLap([[240, 140], [330, 95], [460, 45], [640, 30], [810, 45], [920, 90], [1030, 145], [1092, 280], [1145, 408], [1030, 447], [1000, 700], [960, 1100], [300, 1100], [262, 700], [232, 445], [95, 402], [180, 250]]),
-    cLap([[290, 165, 0.25], [1003, 175, 0.28], [640, 135, 0.42], [500, 230, 0.5], [760, 200, 0.5], [640, 400, 0.6], [1035, 300, 0.25], [230, 310, 0.25], [420, 520, 0.5], [850, 520, 0.5], [640, 800, 0.5], [880, 330, 0.48], [390, 330, 0.48]]),
-    ZT, [[0.99, -0.22], [0.86, -0.5]]), M.camiseta, [
+  const MAN_FWD = 0.7; // la silla y la persona se acercan al escritorio para que los brazos lleguen sin estirarse
+  const MCX = 0.525; // eje del cuerpo
+  // Torso ovalado, de la cadera al cuello: [y, medio ancho, medio fondo, z]
+  put(man, paint(loft([[-3.0, 1.1, 0.72, -2.02], [-2.94, 1.19, 0.8, -2.01], [-2.5, 1.21, 0.82, -1.98], [-2.0, 1.2, 0.79, -1.95], [-1.5, 1.23, 0.75, -1.93], [-1.0, 1.26, 0.69, -1.92], [-0.65, 1.24, 0.62, -1.93],
+    [-0.38, 1.08, 0.53, -1.95], [-0.16, 0.78, 0.45, -1.97], [0.0, 0.52, 0.41, -1.98], [0.1, 0.44, 0.4, -1.98]].map(([y, rx, rz, z]) => [y, rx, rz, MCX, z]), 20, 0.85), M.camiseta, [
     { cut: view(cFace([[318, 940], [345, 990], [443, 1038], [545, 1003], [588, 940], [443, 860]]), ZT), m: M.piel }
   ]));
+  put(man, loft([[-3.2, 0.95, 0.6, MCX, -2.05], [-3.1, 1.08, 0.72, MCX, -2.03], [-2.8, 1.12, 0.74, MCX, -2.02]], 20, 0.85), M.pantalon); // cadera
   put(man, tube([[628, 452, ZT - 0.15, 36], [629, 430, ZT + 0.02, 37], [629, 395, ZH - 0.35, 37]], 9, 0), M.piel);
+  // Brazos: hombro, codo y muñeca con largos naturales. El codo se calcula para que la mano llegue al teclado
+  const KEY_Y = CAM.y + (TOP - CAM.y) * NEAR + 0.06;
   for (const s of [-1, 1]) {
-    const X = (r, l) => (s > 0 ? r : l);
-    // Los codos salen un poco hacia afuera y adelante para que los brazos alcancen la laptop
-    put(man, tube([[X(762, 480), 546, ZT - 0.28, 18], [X(770, 470), 568, ZT - 0.02, 23], [X(778, 454), 604, -1.05, 24], [X(745, 483), 624, -0.2, 18.5], [X(700, 525), 637, -0.75 + HAND_FWD, 13]], 9), M.piel_brazo);
-    const h = P(X(684, 541), 641, -0.6 + HAND_FWD);
-    put(man, blob(0.2, 0.1, 0.2, 1, 0.02), M.piel, [h.x, h.y, h.z], [0.15, -s * 0.4, 0]);
-    for (let f = 0; f < 4; f++) put(man, limb([[h.x - s * (0.13 - f * 0.08), h.y, h.z + 0.12, 0.04], [h.x - s * (0.16 - f * 0.08), h.y - 0.03, h.z + 0.27, 0.032]], 5), M.piel);
+    const S = V(MCX + s * 1.17, -0.66, -1.9), W = V(MCX + s * 0.66, KEY_Y + 0.17, 1.02 - MAN_FWD), UP = 1.3, LOW = 1.42;
+    const d = V().subVectors(W, S), L = Math.min(d.length(), UP + LOW - 0.02), dir = d.clone().normalize();
+    const along = (UP * UP - LOW * LOW + L * L) / (2 * L), pole = V(s * 0.45, -1, -0.1);
+    pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const E = S.clone().addScaledVector(dir, along).addScaledVector(pole, Math.sqrt(Math.max(0, UP * UP - along * along)));
+    const mix = (a, b, t, rad) => [...a.clone().lerp(b, t).toArray(), rad];
+    put(man, limb([mix(S, E, 0.3, 0.26), mix(S, E, 0.62, 0.265), mix(S, E, 0.86, 0.25), [...E.clone().lerp(S.clone().lerp(W, 0.5), 0.06).toArray(), 0.245], mix(E, W, 0.14, 0.25), mix(E, W, 0.4, 0.24), mix(E, W, 0.75, 0.185), mix(E, W, 1, 0.155), mix(E, W, 1.06, 0.15)], 10, 0.2), M.piel_brazo);
+    // Manga: nace dentro del torso, redondea el hombro y termina a medio brazo
+    put(man, limb([[MCX + s * 0.62, -0.5, -1.94, 0.3], [MCX + s * 0.84, -0.54, -1.92, 0.345], [MCX + s * 1.0, -0.63, -1.88, 0.365], [MCX + s * 1.12, -0.77, -1.82, 0.38], mix(S, E, 0.3, 0.385), mix(S, E, 0.5, 0.375), mix(S, E, 0.53, 0.35)], 14, 0.05), M.camiseta);
+    // Mano apoyada en el teclado: palma, cuatro dedos curvos y pulgar
+    const h = V(W.x - s * 0.04, KEY_Y + 0.13, W.z + 0.2);
+    put(man, blob(0.19, 0.095, 0.21, 1, 0.01), M.piel, h.toArray(), [0.12, -s * 0.15, 0]);
+    for (let f = 0; f < 4; f++) {
+      const x = h.x + s * (0.13 - f * 0.087), len = [0.2, 0.25, 0.26, 0.23][f];
+      put(man, limb([[x, h.y + 0.02, h.z + 0.12, 0.046], [x - s * 0.01, h.y + 0.03, h.z + 0.12 + len * 0.55, 0.044], [x - s * 0.015, h.y - 0.055, h.z + 0.12 + len, 0.036]], 6, 0.6), M.piel);
+    }
+    put(man, limb([[h.x - s * 0.13, h.y, h.z - 0.03, 0.05], [h.x - s * 0.22, h.y - 0.01, h.z + 0.08, 0.046], [h.x - s * 0.24, h.y - 0.05, h.z + 0.17, 0.038]], 6, 0.6), M.piel);
   }
 
   // Zapatilla de lona con volumen: la punta mira a +Z, el tobillo está en el origen y la suela en y = 0
@@ -716,10 +726,9 @@ window.buildScene = function (THREE) {
     // Pierna sentada con volumen: muslo horizontal que sale del asiento, rodilla adelante y canilla que baja hasta la zapatilla
     const px = (pix, z) => P(s > 0 ? pix : 2 * MX - pix, 840, z).x;
     const hip = V(px(574, -2.35), -2.72, -2.35), knee = V(px(508, -0.6), -2.92, -0.6), ankle = V(px(508, -0.45), -4.3, -0.45);
-    const thigh = hip.clone().lerp(knee, 0.5).add(V(0, 0.04, 0)), shin = knee.clone().lerp(ankle, 0.5).add(V(0, 0, 0.04));
-    put(man, limb([[...hip.toArray(), 0.42], [...thigh.toArray(), 0.4], [...knee.clone().add(V(0, 0, -0.08)).toArray(), 0.36]], 9, 0.6), M.pantalon);
-    put(man, blob(0.37, 0.36, 0.38, 1, 0.02), M.pantalon, knee.toArray());
-    put(man, limb([[...knee.toArray(), 0.34], [...shin.toArray(), 0.3], [...ankle.toArray(), 0.29]], 9, 0.2), M.pantalon);
+    // Una sola pieza de la cadera al tobillo, con la rodilla redondeada
+    const part = (a, b, t, rad, dy = 0) => [...a.clone().lerp(b, t).add(V(0, dy, 0)).toArray(), rad];
+    put(man, limb([part(hip, knee, 0, 0.45), part(hip, knee, 0.45, 0.43, 0.04), part(hip, knee, 0.8, 0.39, 0.05), part(hip, knee, 0.97, 0.375, 0.0), part(knee, ankle, 0.14, 0.36), part(knee, ankle, 0.45, 0.325), part(knee, ankle, 1, 0.29)], 12, 0.3), M.pantalon);
     // Ruedo del pantalón sobre la zapatilla, con la punta abierta hacia afuera
     put(man, loft([[ankle.y - 0.06, 0.3, 0.3, ankle.x, ankle.z], [ankle.y - 0.04, 0.335, 0.335, ankle.x, ankle.z], [ankle.y + 0.1, 0.33, 0.33, ankle.x, ankle.z], [ankle.y + 0.12, 0.29, 0.29, ankle.x, ankle.z]], 14), M.pantalon);
     sneaker(man, new THREE.Matrix4().makeTranslation(ankle.x, FLOOR, ankle.z + 0.03).multiply(new THREE.Matrix4().makeRotationY(-s * 0.62)));
@@ -739,6 +748,7 @@ window.buildScene = function (THREE) {
   put(head, paint(skull, M.piel, [
     { cut: view(cFace([[357, 832], [440, 842], [526, 831], [490, 850], [440, 857], [390, 850]]), ZH), m: M.labio, toward: 0.02 },
     { cut: views(cFace, [[[163, 505], [200, 458], [270, 455], [358, 472], [363, 515], [270, 488], [205, 490]], [[498, 528], [518, 475], [590, 455], [680, 458], [718, 492], [708, 515], [650, 498], [580, 512]]], ZH), m: M.ceja, toward: 0.07 },
+    { cut: view(cFace([[165, 785], [290, 782], [360, 758], [440, 768], [515, 758], [585, 786], [705, 800], [606, 870], [515, 925], [441, 900], [372, 925], [270, 870]]), ZH - 0.15), m: M.barba, toward: 0.05 },
     // barba: la mitad izquierda, la derecha y la perilla se unen alrededor de la boca
     { cut: views(cFace, [
       [[60, 600], [116, 650], [130, 720], [172, 795], [275, 838], [305, 798], [385, 772], [430, 783], [430, 819], [335, 825], [315, 862], [350, 908], [378, 918], [403, 876], [441, 878], [441, 1060], [60, 1060]],
@@ -757,7 +767,7 @@ window.buildScene = function (THREE) {
     cFace([[78, 500], [85, 370], [78, 285], [130, 178], [222, 88], [450, 25], [688, 87], [735, 160], [810, 225], [830, 345], [822, 485, 0.02],
       ...over([[788, 530, 0.05], [740, 370, 0.07], [702, 250, 0.08], [590, 292, 0.1], [552, 275, 0.11], [435, 298, 0.12], [312, 274, 0.11], [165, 300, 0.08], [124, 420, 0.07], [106, 505, 0.06]])]),
     cFace(over([[135, 235, 0.2], [185, 185, 0.18], [238, 205, 0.16], [240, 120, 0.22], [308, 146, 0.2], [440, 115, 0.22], [490, 188, 0.24], [655, 140, 0.2], [640, 235, 0.17], [722, 170, 0.2], [722, 235, 0.14], [785, 330, 0.12]])),
-    ZH, [[1, -0.1]], false), M.pelo);
+    ZH, [[1, -0.38]], false), M.pelo);
   put(head, relief(
     cFace([[78, 500], [85, 370], [78, 285], [130, 178], [222, 88], [450, 25], [688, 87], [735, 160], [810, 225], [830, 345], [822, 485], [800, 640], [700, 735], [450, 770], [200, 735], [105, 640]]), [],
     ZH - 0.03, [[1, -0.47], [0.95, -0.82], [0.76, -1.05], [0.4, -1.16]]), M.pelo_atras);
@@ -827,9 +837,10 @@ window.buildScene = function (THREE) {
   put(cac, plate(capsule([421.5, 509], [410.5, 525], 12.5, 7.5), cz + 0.08, 0.14, 0.025), M.chispa);
 
   // ---------- Gatos ----------
-  const whisker = (g, conv, a, b, z) => {
-    const [p, q] = conv([a, b]);
-    put(g, tube([[p[0], p[1], z, 0.55], [q[0], q[1], z - 0.05, 0.25]], 4), M.bigote);
+  // Salen de la superficie del hocico y se abren hacia afuera
+  const whisker = (g, conv, a, b, z0, f) => {
+    const [p, q] = conv([a, b]), z = z0 + f(a[0], a[1]);
+    put(g, tube([[p[0], p[1], z - 0.03, 0.6], [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.8, z + 0.02, 0.5], [q[0], q[1], z - 0.08, 0.22]], 4), M.bigote);
   };
   // Atigrado
   const tab = group('Gato_atigrado');
@@ -837,7 +848,7 @@ window.buildScene = function (THREE) {
   put(tab, paint(relief(
     cTab([[52, 690], [70, 600], [95, 535], [175, 432], [275, 375], [385, 366], [480, 380], [620, 420], [655, 560], [682, 700], [655, 812], [430, 800], [180, 810], [100, 800], [70, 745]]),
     cTab([[115, 568, 0.3], [235, 432, 0.25], [270, 513, 0.5], [350, 655, 0.5], [215, 712, 0.32], [160, 690, 0.35], [437, 640, 0.38], [430, 545, 0.4], [395, 450, 0.26], [500, 455, 0.3], [490, 600, 0.36], [545, 690, 0.36], [590, 560, 0.4], [330, 430, 0.25], [420, 730, 0.2]]),
-    tz, [[0.98, -0.25], [0.86, -0.5], [0.58, -0.64]]), M.tab_claro, [
+    tz, [[0.99, -0.2], [0.94, -0.4], [0.8, -0.58], [0.5, -0.7]]), M.tab_claro, [
     { cut: views(cTab, [[[190, 598], [257, 632], [190, 636]], [[400, 420], [475, 398], [432, 460], [446, 588], [425, 558], [396, 480]],
       [[490, 450], [540, 498], [524, 580], [516, 692], [490, 690], [484, 560]], [[545, 505], [622, 560], [655, 645], [530, 610], [526, 580]],
       [[60, 660], [78, 570], [112, 522], [114, 568], [118, 602], [160, 697], [110, 690], [72, 680]]], tz - 0.02), m: M.tab_oscuro },
@@ -847,17 +858,22 @@ window.buildScene = function (THREE) {
       [[382, 355], [500, 365], [500, 452], [484, 470], [490, 690], [526, 732], [436, 692], [440, 650], [446, 588], [396, 480], [330, 470], [326, 445], [380, 426]],
       [[526, 598], [660, 645], [684, 702], [526, 650]]]), m: M.tab_medio }
   ]));
-  put(tab, paint(relief(cTab([[52, 690], [85, 666], [215, 714], [180, 765], [184, 812], [100, 800], [70, 765]]), cTab([[120, 735, 0.16], [90, 720, 0.12]]), tz + 0.28, [[0.95, -0.25]]), M.tab_claro, [
-    { cut: views(cTab, [[[60, 745], [105, 748], [102, 820], [50, 820]], [[136, 757], [182, 768], [190, 825], [132, 820]]]), m: M.tab_oscuro },
-    { cut: views(cTab, [[[62, 700], [112, 676], [122, 690], [100, 715], [78, 745], [60, 745]], [[146, 696], [190, 702], [135, 760], [105, 748]]]), m: M.tab_medio }
-  ]));
-  put(tab, relief(cTab([[182, 768], [220, 718], [435, 718], [500, 770], [490, 810], [410, 823], [180, 812]]), cTab([[385, 790, 0.09], [205, 768, 0.05], [425, 748, 0.07]]), tz + 0.38, [[0.95, -0.28]]), M.gato_blanco_luz);
-  put(tab, relief(cTab([[595, 540], [690, 560], [868, 530], [870, 640], [835, 712], [690, 722], [648, 640]]), cTab([[760, 608, 0.18], [700, 675, 0.14], [810, 655, 0.12]]), tz + 0.34, [[0.95, -0.35]]), M.gato_blanco);
-  put(tab, paint(relief(cTab([[524, 650], [600, 640], [662, 645], [682, 705], [645, 762], [630, 812], [555, 806], [540, 760]]), cTab([[600, 700, 0.16], [570, 780, 0.1]]), tz + 0.45, [[0.95, -0.3]]), M.tab_claro_luz, [
-    { cut: views(cTab, [[[562, 660], [642, 664], [662, 645], [684, 704], [618, 711], [655, 690], [596, 681]]]), m: M.tab_medio }
-  ]));
-  put(tab, relief(cTab([[645, 762], [682, 700], [870, 725], [935, 728], [968, 765], [955, 820], [860, 825], [631, 813]]), cTab([[870, 762, 0.09], [700, 745, 0.08], [862, 796, 0.09], [938, 770, 0.05]]), tz + 0.48, [[0.95, -0.28]]), M.gato_blanco_luz);
-  put(tab, relief(cTab([[882, 612], [860, 545], [900, 450], [955, 408], [1030, 368], [1075, 350], [1118, 350], [1147, 378], [1146, 405], [1080, 432], [1030, 472], [955, 575]]), cTab([[1060, 396, 0.12], [958, 480, 0.13], [1105, 380, 0.14], [910, 540, 0.12]]), tz + 0.4, [[0.95, -0.24]]), M.gato_blanco);
+  // Patas y cola de una sola pieza. Puntos: [x del recorte, alto sobre la mesa, z, radio]
+  const tabLimb = (pts, m, layers = [], round = 0.55) => put(tab, paint(limb(pts.map(([x, h, z, rad]) => {
+    const [q] = cTab([[x, 780]]);
+    return [P(q[0], q[1], tz + z).x, TOP + h, tz + z, rad];
+  }), 11, round), m, layers));
+  const tx = x => { const [q] = cTab([[x, 780]]); return P(q[0], q[1], tz + 0.5).x; };
+  const band = (a, b) => p => Math.min(p.x - tx(a), tx(b) - p.x);
+  tabLimb([[130, 0.3, -0.3, 0.14], [66, 0.2, -0.12, 0.15], [52, 0.15, 0.12, 0.145], [90, 0.14, 0.36, 0.14], [165, 0.13, 0.52, 0.13], [235, 0.12, 0.62, 0.115], [285, 0.1, 0.66, 0.08]], M.tab_claro,
+    [{ f: band(20, 75), m: M.tab_oscuro }, { f: band(118, 158), m: M.tab_oscuro }, { f: band(205, 400), m: M.tab_oscuro }]);
+  tabLimb([[250, 0.34, 0.1, 0.24], [300, 0.24, 0.3, 0.2], [370, 0.15, 0.44, 0.145], [440, 0.13, 0.5, 0.13], [485, 0.135, 0.52, 0.14], [515, 0.12, 0.52, 0.11]], M.gato_blanco);
+  put(tab, relief(cTab([[595, 540], [690, 560], [868, 530], [870, 640], [835, 712], [690, 722], [648, 640]]), cTab([[760, 608, 0.18], [700, 675, 0.14], [810, 655, 0.12]]), tz + 0.3, [[0.95, -0.3], [0.7, -0.5]]), M.gato_blanco);
+  // Pata apoyada: hombro atigrado y antebrazo blanco
+  tabLimb([[575, 0.55, 0.05, 0.26], [592, 0.36, 0.26, 0.23], [640, 0.2, 0.42, 0.175], [730, 0.145, 0.5, 0.14], [840, 0.13, 0.55, 0.125], [900, 0.14, 0.57, 0.145], [945, 0.14, 0.58, 0.145], [972, 0.12, 0.58, 0.11]], M.gato_blanco,
+    [{ f: band(618, 640), m: M.tab_medio }, { f: band(300, 668), m: M.tab_claro }]);
+  // Pata levantada hacia el cactus: sale del pecho, dobla en el codo y termina en la mano
+  put(tab, tube(cTab([[770, 640], [850, 618], [905, 560], [950, 480], [1010, 425], [1068, 395], [1108, 378], [1136, 370]]).map(([x, y], i) => [x, y, tz + [0.2, 0.3, 0.38, 0.42, 0.45, 0.47, 0.48, 0.48][i], [19, 17, 14.5, 12.5, 11.5, 13, 13.5, 10][i]]), 11, 0.5), M.gato_blanco);
   const th = group('Cabeza', 0, 0, 0, tab), thz = tz + 0.62;
   const tSil = [[485, 345], [500, 455], [540, 500], [600, 547], [640, 563], [730, 572], [800, 560], [866, 532], [894, 484], [920, 440], [950, 380], [958, 320], [935, 270], [890, 215], [850, 195], [775, 183], [710, 167], [640, 185], [580, 213], [530, 260], [492, 305]];
   const tabZ = dome(tSil, 0.48, 2.8, [[845, 455, 85, 0.12]]);
@@ -873,23 +889,39 @@ window.buildScene = function (THREE) {
       [[635, 189], [655, 178], [748, 240], [738, 258]], [[690, 253], [716, 275], [741, 344], [722, 336], [708, 290]],
       [[600, 416], [665, 401], [665, 414], [614, 440], [602, 472], [538, 494], [546, 478], [592, 462]], [[905, 290], [945, 268], [940, 292], [915, 302]]], thz - 0.2), m: M.tab_raya }
   ]));
-  const ear = (g, conv, sil, inn, pink, z, base, extra = [], tone = M.rosa) => put(g, paint(relief(conv(sil), conv(inn), z, [[0.92, -0.14], [0.68, -0.28], [0.34, -0.38]]), base, [...extra, { cut: view(conv(pink), z - 0.12), m: tone }]));
+  // Oreja: cara frontal calcada y un dorso que baja desde la punta hasta la nuca
+  const ear = (g, conv, sil, inn, pink, z, base, extra, tone, hc, back = []) => {
+    put(g, paint(relief(conv(sil), conv(inn), z, [], false), base, [...extra, { cut: view(conv(pink), z - 0.12), m: tone }]));
+    const W = conv(sil).map(([x, y]) => P(x, y, z)), n = W.length, c = V();
+    W.forEach(p => c.addScaledVector(p, 1 / n));
+    const [q] = conv([hc]), H = P(q[0], q[1], z), ring = W.map(p => p.clone().lerp(c.clone().lerp(H, 0.3), 0.4).add(V(0, 0, -0.17)));
+    const B = c.clone().lerp(H, 0.5).add(V(0, 0, -0.34)), tris = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; tris.push([W[i], W[j], ring[j]], [W[i], ring[j], ring[i]], [ring[i], ring[j], B]); }
+    const t0 = V().crossVectors(V().subVectors(tris[2][1], tris[2][0]), V().subVectors(tris[2][2], tris[2][0]));
+    put(g, paint(fromTris(t0.z > 0 ? tris.map(([a, b, d]) => [a, d, b]) : tris), base, back));
+  };
   ear(th, cTab, [[450, 217], [462, 198], [530, 198], [592, 214], [628, 262], [600, 330], [528, 400], [482, 348], [462, 262]], [[558, 297, -0.1], [492, 207, 0.04], [528, 385, 0.05], [612, 262, 0.05]],
     [[457, 220], [488, 205], [620, 262], [560, 297], [527, 391], [482, 332]], thz + 0.22, M.tab_claro,
-    [{ cut: view(cTab([[490, 205], [620, 262], [560, 297]]), thz + 0.1), m: M.rosa_2 }]);
+    [{ cut: view(cTab([[490, 205], [620, 262], [560, 297]]), thz + 0.1), m: M.rosa_2 }], M.rosa, [720, 380]);
   ear(th, cTab, [[705, 172], [760, 110], [805, 45], [828, 23], [852, 55], [880, 160], [890, 225], [775, 205]], [[796, 100, 0.08], [782, 180, 0.08], [835, 150, 0]],
     [[828, 32], [848, 62], [872, 150], [882, 208], [778, 186], [796, 100]], thz + 0.2, M.tab_claro,
-    [{ cut: view(cTab([[690, 180], [824, 15], [826, 28], [796, 100], [776, 188], [775, 215], [690, 215]])), m: M.tab_medio }]);
+    [{ cut: view(cTab([[690, 180], [824, 15], [826, 28], [796, 100], [776, 188], [775, 215], [690, 215]])), m: M.tab_medio }], M.rosa, [720, 380]);
   [[[815, 470], [745, 480]], [[818, 476], [695, 552]], [[822, 482], [722, 562]], [[908, 436], [1012, 356]], [[908, 441], [995, 438]], [[904, 452], [978, 462]]]
-    .forEach(([a, b]) => whisker(th, cTab, a, b, thz + 0.64));
+    .forEach(([a, b]) => whisker(th, cTab, a, b, thz, tabZ));
 
   // Blanco y naranja
   const cal = group('Gato_blanco_naranja');
   const kz = zDesk(674) - 0.35;
-  put(cal, paint(relief(
+  // La espalda baja en curva desde la nuca
+  const slope = geo => {
+    const p = geo.attributes.position, [q] = cCal([[300, 580]]), y0 = P(q[0], q[1], kz).y;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - Math.max(0, p.getY(i) - y0) * Math.min(1, Math.max(0, (kz - 0.08 - p.getZ(i)) / 0.5)) * 0.8);
+    return flat(geo);
+  };
+  put(cal, paint(slope(relief(
     cCal([[135, 400], [430, 400], [455, 518], [520, 578], [560, 650], [605, 715], [636, 800], [640, 910], [615, 985], [520, 1020], [390, 1040], [180, 1035], [150, 960], [105, 832], [130, 800], [118, 730], [90, 625], [102, 570]]),
     cCal([[232, 558, 0.42], [150, 640, 0.26], [342, 510, 0.38], [340, 640, 0.56], [242, 670, 0.5], [262, 770, 0.38], [385, 762, 0.48], [432, 655, 0.4], [458, 728, 0.38], [545, 822, 0.34], [515, 930, 0.36], [425, 912, 0.3], [225, 850, 0.36], [285, 930, 0.3], [505, 640, 0.22]]),
-    kz, [[0.98, -0.2], [0.88, -0.42], [0.6, -0.54]]), M.gato_blanco, [
+    kz, [[0.99, -0.16], [0.94, -0.36], [0.8, -0.55], [0.5, -0.68]])), M.gato_blanco, [
     { cut: views(cCal, [[[455, 515], [516, 568], [523, 650], [495, 716], [462, 723], [433, 662], [435, 620]], [[560, 652], [607, 703], [634, 780], [632, 805], [600, 819], [540, 762], [538, 738]], [[80, 560], [100, 572], [118, 650], [118, 742], [75, 650]]]), m: M.naranja }
   ]));
   // Patas de una sola pieza: nacen dentro del cuerpo y bajan sin cortes hasta los dedos.
@@ -936,11 +968,11 @@ window.buildScene = function (THREE) {
   ]));
   ear(kh, cCal, [[72, 222], [68, 110], [78, 40], [100, 36], [140, 52], [215, 122], [190, 165], [105, 225]], [[94, 130, -0.04], [172, 136, 0.06], [104, 200, 0.06]],
     [[78, 46], [92, 42], [184, 135], [104, 211], [80, 206]], khz + 0.12, M.naranja,
-    [{ cut: view(cCal([[78, 110], [80, 206], [104, 211], [92, 165]]), khz), m: M.rosa }], M.rosa_3);
+    [{ cut: view(cCal([[78, 110], [80, 206], [104, 211], [92, 165]]), khz), m: M.rosa }], M.rosa_3, [275, 300]);
   ear(kh, cCal, [[365, 131], [410, 90], [490, 65], [515, 76], [516, 150], [496, 262], [465, 270], [400, 200]], [[440, 178, -0.06], [405, 112, 0.05], [474, 245, 0.06], [500, 90, 0.04]],
-    [[370, 142], [412, 98], [500, 70], [511, 90], [491, 238], [472, 256], [436, 182], [386, 166]], khz + 0.12, M.naranja, [], M.rosa_2);
+    [[370, 142], [412, 98], [500, 70], [511, 90], [491, 238], [472, 256], [436, 182], [386, 166]], khz + 0.12, M.naranja, [], M.rosa_2, [275, 300]);
   [[[165, 372], [62, 345]], [[165, 380], [78, 362]], [[160, 386], [50, 415]], [[282, 390], [325, 394]], [[282, 398], [322, 405]], [[284, 404], [318, 420]]]
-    .forEach(([a, b]) => whisker(kh, cCal, a, b, khz + 0.64));
+    .forEach(([a, b]) => whisker(kh, cCal, a, b, khz, calZ));
 
   // ---------- Final ----------
   // Cuarto en penumbra para que resalte la luz de la pantalla: los colores fijos y el rebote de luz
@@ -982,11 +1014,12 @@ window.buildScene = function (THREE) {
     .multiply(new THREE.Matrix4().makeScale(NEAR, NEAR, NEAR))
     .multiply(new THREE.Matrix4().makeTranslation(-CAM.x, -CAM.y, -CAM.z));
   // La laptop va más hacia el centro de la mesa que en la ilustración
+  const nearer = new THREE.Matrix4().makeTranslation(0, 0, MAN_FWD);
   const forward = new THREE.Matrix4().makeTranslation(0, 0, LAP_FWD).multiply(closer);
-  for (const g of [desk, lap, mug, cac, tab, cal]) {
+  for (const g of [desk, lap, mug, cac, tab, cal, man, chair]) {
     const meshes = [], others = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); else others.push(o); });
-    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : closer).clone().multiply(o.matrixWorld)));
+    meshes.forEach(o => o.geometry.applyMatrix4((g === lap ? forward : g === man || g === chair ? nearer : closer).clone().multiply(o.matrixWorld)));
     [...meshes, ...others].forEach(o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); });
   }
   // Punto de giro de cada objeto: centro de su base
@@ -1028,7 +1061,7 @@ window.buildScene = function (THREE) {
   lap.traverse(o => { if (o.isMesh && o.material === M.pantalla) screen = o; });
   const glow = new THREE.Box3().setFromObject(screen).getCenter(V());
   const face = new THREE.Box3().setFromObject(head).getCenter(V());
-  const SCREEN = 6.5;
+  const SCREEN = 3;
   const screenLight = new THREE.SpotLight(new THREE.Color('#3d84ff'), SCREEN, 5.4, 0.5, 0.9, 1.2);
   screenLight.name = 'Luz_pantalla';
   screenLight.position.copy(glow).add(V(0, 0.1, -0.3));
